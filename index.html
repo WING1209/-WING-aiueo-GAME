@@ -1089,7 +1089,7 @@
           <div style="font-size:1.2rem; font-weight:900; color:var(--accent-pink);">１：一人であそぶ</div>
           <p style="margin:8px 0 0; font-size:0.86rem; line-height:1.5;">
             <strong>自分＋CPU 3名（計4名）</strong>の正方形卓スコアチャレンジ！<br>
-            他の誰かが上がるまでゲームオーバーになりません。
+            CPU難易度（1〜10段階・初期Lv.2）を選択可能。
           </p>
         </div>
 
@@ -1110,6 +1110,11 @@
         あなたの名前（ひらがな最大6文字・任意）
       </label>
       <input id="solo-name-input" type="text" maxlength="6" placeholder="例：ういんぐ" oninput="enforceHiragana(this)" style="width:100%; max-width:260px; margin-bottom:14px;" />
+
+      <label style="font-weight:800; display:block; margin-bottom:6px;">
+        CPUの強さ（1〜10段階・デフォルト：レベル2）
+      </label>
+      <select id="solo-cpu-level" style="width:100%; max-width:340px; margin-bottom:14px;"></select>
 
       <label style="font-weight:800; display:block; margin-bottom:6px;">
         山（盤面）の牌がなくなったときのルール
@@ -1449,6 +1454,7 @@
       isHost: false,
       myId: "p0",
       myName: "あなた",
+      cpuLevel: 2,
       roomCode: "",
       maxPlayers: 4,
       totalRounds: 1,
@@ -1609,13 +1615,34 @@
       document.getElementById("multi-setup-panel").style.display = mode === "multi" ? "block" : "none";
     }
 
-    (function initRoundSelect() {
-      const sel = document.getElementById("multi-rounds-select");
+    (function initSelectOptions() {
+      const roundSel = document.getElementById("multi-rounds-select");
       for (let i = 1; i <= 30; i++) {
         const opt = document.createElement("option");
         opt.value = String(i);
         opt.textContent = `${i}回`;
-        sel.appendChild(opt);
+        roundSel.appendChild(opt);
+      }
+
+      const cpuSel = document.getElementById("solo-cpu-level");
+      const cpuLabels = {
+        1: "レベル1（とてもやさしい）",
+        2: "レベル2（やさしい・初期設定）",
+        3: "レベル3（やややさしい）",
+        4: "レベル4（ふつう下）",
+        5: "レベル5（ふつう）",
+        6: "レベル6（ふつう上）",
+        7: "レベル7（やや強い）",
+        8: "レベル8（強い）",
+        9: "レベル9（かなり強い）",
+        10: "レベル10（さいきょう）"
+      };
+      for (let lv = 1; lv <= 10; lv++) {
+        const opt = document.createElement("option");
+        opt.value = String(lv);
+        opt.textContent = cpuLabels[lv] || `レベル${lv}`;
+        if (lv === 2) opt.selected = true;
+        cpuSel.appendChild(opt);
       }
     })();
 
@@ -1639,13 +1666,14 @@
     }
 
     /* =========================================================
-     * 5. 一人プレイ：自分＋CPU 3名（計4名）
+     * 5. 一人プレイ：自分＋CPU 3名（計4名・CPU難易度Lv.1〜10）
      * ========================================================= */
     function startSoloFlow() {
       state.isHost = true;
       state.myId = "p0";
       const rawName = document.getElementById("solo-name-input").value.trim();
       state.myName = rawName || "ういんぐ";
+      state.cpuLevel = parseInt(document.getElementById("solo-cpu-level").value, 10) || 2;
       state.deckRule = document.getElementById("solo-deck-rule").value;
       state.totalRounds = 1;
       state.currentRound = 1;
@@ -2645,12 +2673,102 @@
     }
 
     /* =========================================================
-     * 12. CPU思考ロジック（一人プレイ時：CPU3名）
+     * 12. CPU思考ロジック（一人プレイ時：CPU難易度 Lv.1〜10）
      * ========================================================= */
+    function getCPUConfigByLevel(level) {
+      const lv = Math.max(1, Math.min(10, parseInt(level, 10) || 2));
+      // Lv.1〜10 に応じてあがり確率と語形作成力を段階調整
+      const winProb = 0.015 + (lv - 1) * 0.048; // Lv.2: 約6.3%, Lv.10: 約44.7%
+      const smartWordProb = 0.12 + (lv - 1) * 0.095; // チャンス語や長め/2文字語を並べる確率
+      const wordLen = lv >= 8 ? 4 : (lv >= 5 ? 3 : 2);
+      return { lv, winProb, smartWordProb, wordLen };
+    }
+
+    function arrangeCPUHandForWin(cpu, filledIndices, cfg) {
+      const chanceWords = CHANCE_EXAMPLES[state.chanceCategory] || [];
+      const allTiles = filledIndices.map(i => cpu.slots[i]);
+
+      // 高レベル時はチャンスカテゴリーの単語を優先して並べる
+      if (cfg.lv >= 4 && chanceWords.length > 0 && Math.random() < cfg.smartWordProb) {
+        const candidates = chanceWords
+          .map(w => [...normalizeWord(w)])
+          .filter(chars => chars.length >= 2 && chars.length <= 6 && chars.length <= allTiles.length);
+
+        for (const chars of shuffleArray(candidates)) {
+          const pool = [...allTiles];
+          const picked = [];
+          let ok = true;
+          for (const ch of chars) {
+            const idx = pool.findIndex(t => normalizeSmallKana(t) === ch);
+            if (idx === -1) {
+              ok = false;
+              break;
+            }
+            picked.push(pool.splice(idx, 1)[0]);
+          }
+          if (ok && picked.length >= 2) {
+            const nextSlots = Array(20).fill(null);
+            let cursor = 0;
+            picked.forEach(t => {
+              if (cursor < 20) nextSlots[cursor++] = t;
+            });
+            cursor++; // 空白マスで区切り
+            const restCount = Math.min(10 - picked.length, pool.length, 20 - cursor);
+            for (let i = 0; i < restCount; i++) {
+              nextSlots[cursor++] = pool[i];
+            }
+            cpu.slots = nextSlots;
+            return;
+          }
+        }
+      }
+
+      // 通常・低レベル時は指定文字数区切りで左詰め配置
+      const tenTiles = allTiles.slice(0, 10);
+      cpu.slots = Array(20).fill(null);
+      let slotIdx = 0;
+      for (let i = 0; i < tenTiles.length && slotIdx < 20; i++) {
+        cpu.slots[slotIdx++] = tenTiles[i];
+        if ((i + 1) % cfg.wordLen === 0 && slotIdx < 20) {
+          slotIdx++; // 空白区切り
+        }
+      }
+    }
+
+    function chooseCPUDiscardIndex(cpu, filledIndices, cfg) {
+      if (filledIndices.length === 0) return -1;
+      // 低レベル（Lv.1〜2）はほぼランダムに捨てる
+      if (cfg.lv <= 2 || Math.random() > cfg.smartWordProb) {
+        return filledIndices[Math.floor(Math.random() * filledIndices.length)];
+      }
+
+      // 高レベル時はチャンス語やよく使う文字（あ・い・う・ん・ーなど）をなるべく残す
+      const chanceChars = new Set((CHANCE_EXAMPLES[state.chanceCategory] || []).join(""));
+      const commonChars = new Set(["あ","い","う","え","お","ん","ー","か","き","く","た","て","と","な","に","の"]);
+
+      let worstIdx = filledIndices[0];
+      let worstScore = Infinity;
+
+      for (const idx of filledIndices) {
+        const ch = cpu.slots[idx];
+        const norm = normalizeSmallKana(ch);
+        let keepScore = Math.random() * 2;
+        if (chanceChars.has(ch) || chanceChars.has(norm)) keepScore += 6;
+        if (commonChars.has(ch) || commonChars.has(norm)) keepScore += 2.5;
+        if (keepScore < worstScore) {
+          worstScore = keepScore;
+          worstIdx = idx;
+        }
+      }
+      return worstIdx;
+    }
+
     function executeCPUTurn(cpu) {
+      const cfg = getCPUConfigByLevel(state.cpuLevel);
+
       if (cpu.isDealer && state.turnCountInRound === 1) {
         const filledIndices = cpu.slots.map((v, i) => v !== null ? i : -1).filter(i => i !== -1);
-        const pick = filledIndices[Math.floor(Math.random() * filledIndices.length)];
+        const pick = chooseCPUDiscardIndex(cpu, filledIndices, cfg);
         const tile = cpu.slots[pick];
         cpu.slots[pick] = null;
         discardTileAndAdvance(cpu, tile, false);
@@ -2668,20 +2786,13 @@
       addTileToPlayerSlots(cpu, state.wall.shift());
 
       const filledIndices = cpu.slots.map((v, i) => v !== null ? i : -1).filter(i => i !== -1);
-      if (filledIndices.length >= 10 && Math.random() < 0.08) {
-        const tenTiles = filledIndices.slice(0, 10).map(i => cpu.slots[i]);
-        cpu.slots = Array(20).fill(null);
-        for (let i = 0; i < 10; i++) {
-          const wordIdx = Math.floor(i / 2);
-          const posInWord = i % 2;
-          const slotIdx = wordIdx * 3 + posInWord;
-          if (slotIdx < 20) cpu.slots[slotIdx] = tenTiles[i];
-        }
+      if (filledIndices.length >= 10 && Math.random() < cfg.winProb) {
+        arrangeCPUHandForWin(cpu, filledIndices, cfg);
         finalizeWin(cpu, "tsumo", null);
         return;
       }
 
-      const dropIdx = filledIndices[Math.floor(Math.random() * filledIndices.length)];
+      const dropIdx = chooseCPUDiscardIndex(cpu, filledIndices, cfg);
       const tile = cpu.slots[dropIdx];
       cpu.slots[dropIdx] = null;
       discardTileAndAdvance(cpu, tile, false);
@@ -2764,7 +2875,8 @@
 
           const tagDiv = document.createElement("div");
           tagDiv.className = "seat-tag" + (isTurn ? " active-turn" : "");
-          tagDiv.textContent = `${p.name}${p.isDealer ? "[親]" : ""}${p.riichi ? "[ﾘｰﾁ]" : ""} ${p.score}点`;
+          const lvBadge = (state.menuMode === "solo" && p.isCPU) ? `[Lv.${state.cpuLevel}]` : "";
+          tagDiv.textContent = `${p.name}${lvBadge}${p.isDealer ? "[親]" : ""}${p.riichi ? "[ﾘｰﾁ]" : ""} ${p.score}点`;
           infoStack.appendChild(tagDiv);
 
           const riverDiv = document.createElement("div");
@@ -2793,8 +2905,9 @@
 
       if (me) {
         const tileCount = countTilesInSlots(me.slots);
+        const lvText = state.menuMode === "solo" ? `・CPU Lv.${state.cpuLevel}` : "";
         document.getElementById("my-player-title").textContent =
-          `${me.name}${me.isDealer ? "【親】" : ""}（${me.score}点・所持${tileCount}枚）`;
+          `${me.name}${me.isDealer ? "【親】" : ""}（${me.score}点・所持${tileCount}枚${lvText}）`;
         document.getElementById("riichi-status-tag").textContent = me.riichi ? "★リーチ中★" : "";
 
         const isLeftEmpty = (me.slots[0] === null && tileCount > 0);
