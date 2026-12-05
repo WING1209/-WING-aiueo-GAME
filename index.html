@@ -421,7 +421,7 @@
     .mahjong-table {
       height: 96%;
       max-height: 440px;
-      aspect-ratio: 1 / 1;
+      aspect-ratio: 1.3 / 1;
       width: auto;
       max-width: calc(100vw - 95px);
       background:
@@ -598,6 +598,41 @@
     .side-seat .seat-river {
       max-width: 72px;
       max-height: 92px;
+    }
+
+    /* ★捨て牌：卓中央に各プレイヤーの正面へ6枚ずつ並べる（通常の麻雀の河） */
+    .river-block { position: absolute; z-index: 3; pointer-events: none; transform-style: preserve-3d; }
+    .river-grid {
+      position: absolute;
+      left: 50%; top: 50%;
+      display: flex;
+      flex-wrap: wrap-reverse;     /* 1段目が自分側、次の段は中央側へ */
+      align-content: flex-start;
+      align-items: flex-end;
+      gap: 1px;
+    }
+    .river-block .tile.river {
+      width: calc(var(--tw) * var(--f));
+      height: calc(var(--th) * var(--f));
+      font-size: calc(var(--th) * var(--f) * 0.52);
+      border-width: 1px;
+      border-bottom-width: 2px;
+      border-radius: 3px;
+      box-shadow: 0 1px 0 #4a3b24, 0 2px 3px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+    .river-block .tile.river .river-char { transform: none !important; }
+    .river-block .tile.river.riichi-discard {
+      width: calc(var(--th) * var(--f));
+      height: calc(var(--tw) * var(--f));
+    }
+    .river-block .tile.river.riichi-discard .river-char { transform: rotate(-90deg) !important; }
+    .seat-tag.side-tag {
+      writing-mode: vertical-rl;
+      padding: 6px 1px;
+      line-height: 1.15;
+      max-height: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* 四角形卓の座席配置 */
@@ -1377,7 +1412,7 @@
      * 1. 牌の構成（総計84個）
      * ========================================================= */
     // ★更新のたびにここの数字を上げてください（タイトル画面に表示されます）
-    const APP_VERSION = "1.0";
+    const APP_VERSION = "1.2";
     document.getElementById("app-version").textContent = "Ver " + APP_VERSION;
 
     const HIRAGANA_48 = [
@@ -1581,6 +1616,8 @@
       hasDrawnThisTurn: false,
       selectedSlotIdx: null,
       blinkIdx: null, blinkUntil: 0, seenDrawSeq: 0,
+      netSeq: 0, netLog: [], netPhase: "lobby", netLastEmit: null, lastSync: null,
+      guestSeq: 0, guestPhase: "", resyncTimer: null,
       badSlots: [], badBlinkUntil: 0,
       confirmedScoreTableIds: new Set(),
       rouletteTimer: null,
@@ -1816,6 +1853,7 @@
       state.isHost = true;
       state.myId = "host";
       state.connections = [];
+      state.netSeq = 0; state.netLog = []; state.netPhase = "lobby"; state.netLastEmit = null; state.lastSync = null;
 
       const code = String(Math.floor(1000 + Math.random() * 9000));
       state.roomCode = code;
@@ -1837,36 +1875,44 @@
       });
 
       state.peer.on("connection", (conn) => {
-        const currentTotal = state.players.length;
-        if (currentTotal >= state.maxPlayers) {
-          conn.on("open", () => {
+        conn.on("open", () => {
+          if (state.netPhase !== "lobby" && state.netPhase !== "name") {
+            conn.send({ type: "game_in_progress" });
+            setTimeout(() => conn.close(), 300);
+            return;
+          }
+          const connectedCount = state.players.filter(p => p.connected).length;
+          if (connectedCount >= state.maxPlayers) {
             conn.send({ type: "room_full" });
             setTimeout(() => conn.close(), 300);
+            return;
+          }
+          const guestId = `guest_${conn.peer}_${Math.floor(Math.random() * 1000)}`;
+          conn._guestId = guestId;
+          setupHostConnSend(conn);
+          state.connections.push(conn);
+
+          state.players.push({
+            id: guestId,
+            name: `げすと${state.players.length}`,
+            isCPU: false,
+            score: 0,
+            slots: Array(20).fill(null),
+            riichi: false,
+            isDealer: false,
+            confirmedName: false,
+            connected: true,
+            rematchChoice: null,
+            acked: null
           });
-          return;
-        }
-        const guestId = `guest_${conn.peer}_${Math.floor(Math.random() * 1000)}`;
-        conn._guestId = guestId;
-        state.connections.push(conn);
 
-        state.players.push({
-          id: guestId,
-          name: `げすと${state.players.length}`,
-          isCPU: false,
-          score: 0,
-          slots: Array(20).fill(null),
-          riichi: false,
-          isDealer: false,
-          confirmedName: false,
-          connected: true,
-          rematchChoice: null
+          setupHostConnListeners(conn, guestId);
+          conn.send({ type: "assign_id", id: guestId });
+          broadcastLobbyState();
+          updateHostLobbyUI();
+          // 名前入力画面の途中参加者にも画面遷移を届ける
+          if (state.netPhase === "name") hostReplayMissed(conn, 0);
         });
-
-        setupHostConnListeners(conn, guestId);
-        const sendAssignId = () => conn.send({ type: "assign_id", id: guestId });
-        if (conn.open) sendAssignId(); else conn.on("open", sendAssignId);
-        broadcastLobbyState();
-        updateHostLobbyUI();
       });
 
       state.peer.on("error", (err) => {
@@ -1898,7 +1944,7 @@
         type: "lobby_state",
         maxPlayers: state.maxPlayers,
         players: state.players.map(p => ({
-          id: p.id, name: p.name, score: p.score, slots: p.slots, confirmedName: !!p.confirmedName, connected: p.connected
+          id: p.id, name: p.name, score: p.score, slots: p.slots, confirmedName: !!p.confirmedName, connected: p.connected, acked: p.acked || null
         }))
       };
       state.connections.forEach(c => {
@@ -1919,6 +1965,73 @@
       });
     }
 
+
+    /* =========================================================
+     * 通信の信頼性：順序番号つきメッセージ・再同期・接続完了後の参加処理
+     * ========================================================= */
+    const SEQ_TYPES = {
+      go_name_rule: "name", open_score_check: "scorecheck", order_and_roulette_start: "order",
+      roulette_decided: "playing", round_result: "result", host_ended_match: "ended"
+    };
+
+    // ホストが送る進行メッセージに通し番号を付けて保管（同じ一斉送信は同じ番号）
+    function trackOutgoing(m) {
+      if (!m || typeof m !== "object") return;
+      if (SEQ_TYPES[m.type]) {
+        if (m.seq == null) {
+          const last = state.netLastEmit;
+          if (last && last.type === m.type && Date.now() - last.t < 40) {
+            m.seq = last.seq;
+          } else {
+            m.seq = ++state.netSeq;
+            state.netLastEmit = { type: m.type, t: Date.now(), seq: m.seq };
+            state.netLog.push(m);
+            if (state.netLog.length > 8) state.netLog.shift();
+            state.netPhase = SEQ_TYPES[m.type];
+            if (m.type === "go_name_rule") state.players.forEach(p => { p.acked = null; });
+          }
+        }
+      } else if (m.type === "sync_game") {
+        state.lastSync = m;
+      }
+    }
+
+    function setupHostConnSend(conn) {
+      conn._rawSend = conn.send.bind(conn);
+      conn.send = (m) => { trackOutgoing(m); return conn._rawSend(m); };
+    }
+
+    // ゲストが取りこぼした進行メッセージを番号順に再送
+    function hostReplayMissed(conn, lastSeq) {
+      let replayed = 0;
+      state.netLog.filter(m => m.seq > lastSeq).sort((a, b) => a.seq - b.seq).forEach(m => {
+        conn._rawSend(m);
+        replayed++;
+      });
+      if (replayed > 0 && state.lastSync && state.netPhase === "playing") conn._rawSend(state.lastSync);
+      if (state.netPhase === "lobby" || state.netPhase === "name") {
+        const lobbyPayload = {
+          type: "lobby_state", maxPlayers: state.maxPlayers,
+          players: state.players.map(p => ({ id: p.id, name: p.name, score: p.score, slots: p.slots, confirmedName: !!p.confirmedName, connected: p.connected, acked: p.acked || null }))
+        };
+        conn._rawSend(lobbyPayload);
+      }
+    }
+
+    function guestSendSafe(msg, errText) {
+      if (state.hostConn && state.hostConn.open) {
+        state.hostConn.send(msg);
+        return true;
+      }
+      showToast(errText || "ホストとの接続が切れています。接続を確認してください。", 4000);
+      return false;
+    }
+
+    function stopResyncTimer() {
+      clearInterval(state.resyncTimer);
+      state.resyncTimer = null;
+    }
+
     function connectToHost() {
       const code = document.getElementById("guest-code-input").value.trim();
       if (!/^\d{4}$/.test(code)) {
@@ -1937,8 +2050,18 @@
         const conn = state.peer.connect(`wing-aiueo-mahjong-${code}`);
         state.hostConn = conn;
 
+        state.guestSeq = 0;
+        state.guestPhase = "";
         conn.on("open", () => {
           document.getElementById("guest-conn-status").textContent = "ホストに接続しました！待機中…";
+          conn.send({ type: "resync", lastSeq: 0 });
+          stopResyncTimer();
+          // 3秒ごとに「どこまで受け取ったか」を伝え、取りこぼしがあればホストが再送
+          state.resyncTimer = setInterval(() => {
+            if (state.hostConn && state.hostConn.open) {
+              state.hostConn.send({ type: "resync", lastSeq: state.guestSeq });
+            }
+          }, 3000);
         });
 
         conn.on("data", (data) => {
@@ -1946,7 +2069,9 @@
         });
 
         conn.on("close", () => {
+          stopResyncTimer();
           document.getElementById("guest-conn-status").textContent = "接続が切れました。";
+          showToast("ホストとの接続が切れました。メニューからやり直してください。", 5000);
         });
       });
 
@@ -1983,9 +2108,7 @@
         renderMultiNameList();
         broadcastLobbyState();
       } else {
-        if (state.hostConn && state.hostConn.open) {
-          state.hostConn.send({ type: "submit_name", name: val });
-        }
+        if (!guestSendSafe({ type: "submit_name", name: val })) return;
       }
       showToast(`「${val}」で名前を確定しました！`);
     }
@@ -1997,8 +2120,12 @@
       let allConfirmed = activePlayers.length >= 2;
       activePlayers.forEach(p => {
         if (!p.confirmedName) allConfirmed = false;
+        const isMe = p.id === state.myId;
+        const screenReady = isMe || p.acked === "name";
+        if (state.isHost && !screenReady) allConfirmed = false;
         const li = document.createElement("li");
-        li.textContent = `${p.name} — ${p.confirmedName ? "確定済み✓" : "入力中…"}`;
+        li.textContent = `${p.name} — ${p.confirmedName ? "確定済み✓" : "入力中…"}` +
+          (state.isHost && !isMe ? (screenReady ? "（画面OK）" : "（画面の準備待ち…）") : "");
         ul.appendChild(li);
       });
       if (state.isHost) {
@@ -2081,21 +2208,23 @@
         updateScoreReadyText();
         checkAllScoreConfirmedForHost();
       } else {
-        if (state.hostConn && state.hostConn.open) {
-          state.hostConn.send({ type: "score_table_ok", playerId: state.myId });
+        if (!guestSendSafe({ type: "score_table_ok", playerId: state.myId })) {
+          document.getElementById("btn-score-ok").disabled = false;
         }
       }
     }
 
     function updateScoreReadyText() {
-      const total = state.players.length;
-      const done = state.confirmedScoreTableIds.size;
+      const act = state.players.filter(p => p.connected !== false);
+      const total = act.length;
+      const done = act.filter(p => state.confirmedScoreTableIds.has(p.id)).length;
       document.getElementById("ready-count-text").textContent = `得点表の確認完了：${done} / ${total} 人`;
     }
 
     function checkAllScoreConfirmedForHost() {
-      const total = state.players.length;
-      const done = state.confirmedScoreTableIds.size;
+      const act = state.players.filter(p => p.connected !== false);
+      const total = act.length;
+      const done = act.filter(p => state.confirmedScoreTableIds.has(p.id)).length;
       if (done >= total) {
         document.getElementById("btn-host-roulette-start").style.display = "inline-flex";
       }
@@ -2106,6 +2235,7 @@
 
     function hostStartChanceRoulette() {
       closeModal("score-table-modal");
+      state.players = state.players.filter(p => p.connected !== false);
 
       const shuffledOrder = shuffleArray(state.players.map(p => p.id));
       state.turnOrder = shuffledOrder;
@@ -2956,6 +3086,72 @@
       return "face-top";
     }
 
+    // 河（捨て牌）を卓の中央に、プレイヤーごとに向きを変えて配置
+    function buildCenterRiver(posClass, discards, tableEl) {
+      const W = tableEl.clientWidth, H = tableEl.clientHeight;
+      const compass = document.querySelector(".center-compass");
+      const cw = compass ? compass.offsetWidth : 100;
+      const ch = compass ? compass.offsetHeight : 66;
+      const th = Math.max(13, Math.min(30, (H - ch - 84) / 6.4, (W - cw - 84) / 6.4));
+      const tw = th * 0.74;
+
+      const many = discards.length > 18;
+      const cols = many ? 8 : 6;
+      const f = many ? 0.78 : 1;
+      const list = discards.slice(-32);
+
+      const Fw = 6.3 * tw, Fh = 3.1 * th;           // 河の基本サイズ（自分から見て 横×縦）
+      const isSide = (posClass === "pos-left" || posClass === "pos-right");
+      const boxW = isSide ? Fh : Fw, boxH = isSide ? Fw : Fh;
+      const gap = 3;
+
+      const block = document.createElement("div");
+      block.className = "river-block";
+      block.style.width = boxW + "px";
+      block.style.height = boxH + "px";
+      block.style.setProperty("--tw", tw + "px");
+      block.style.setProperty("--th", th + "px");
+      block.style.setProperty("--f", f);
+
+      if (posClass === "pos-bottom") {
+        block.style.left = (W - boxW) / 2 + "px";
+        block.style.top = (H / 2 + ch / 2 + gap) + "px";
+      } else if (posClass === "pos-top") {
+        block.style.left = (W - boxW) / 2 + "px";
+        block.style.top = (H / 2 - ch / 2 - gap - boxH) + "px";
+      } else if (posClass === "pos-left") {
+        block.style.left = (W / 2 - cw / 2 - gap - boxW) + "px";
+        block.style.top = (H - boxH) / 2 + "px";
+      } else {
+        block.style.left = (W / 2 + cw / 2 + gap) + "px";
+        block.style.top = (H - boxH) / 2 + "px";
+      }
+
+      const angle = { "pos-bottom": 0, "pos-top": 180, "pos-left": 90, "pos-right": -90 }[posClass] || 0;
+      const grid = document.createElement("div");
+      grid.className = "river-grid";
+      grid.style.width = Fw + "px";
+      grid.style.height = Fh + "px";
+      grid.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+
+      list.forEach(d => {
+        const tileEl = document.createElement("div");
+        tileEl.className = "tile river" + (d.riichi ? " riichi-discard" : "");
+        const charSpan = document.createElement("span");
+        charSpan.className = "river-char";
+        charSpan.textContent = d.tile;
+        tileEl.appendChild(charSpan);
+        grid.appendChild(tileEl);
+      });
+      block.appendChild(grid);
+      return block;
+    }
+
+    window.addEventListener("resize", () => {
+      const gs = document.getElementById("game-screen");
+      if (gs && gs.classList.contains("active") && state.players.length) renderGameBoard();
+    });
+
     function renderGameBoard() {
       const me = getMyPlayer();
       const cur = getCurrentTurnPlayer();
@@ -3009,7 +3205,8 @@
           infoStack.className = "seat-side-stack";
 
           const tagDiv = document.createElement("div");
-          tagDiv.className = "seat-tag" + (isTurn ? " active-turn" : "");
+          const centerRiver = ["pos-bottom", "pos-top", "pos-left", "pos-right"].includes(posClass);
+          tagDiv.className = "seat-tag" + (isTurn ? " active-turn" : "") + (isSidePos && centerRiver ? " side-tag" : "");
           const lvBadge = (state.menuMode === "solo" && p.isCPU) ? `[Lv.${state.cpuLevel}]` : "";
           tagDiv.textContent = `${p.name}${lvBadge}${p.isDealer ? "[親]" : ""}${p.riichi ? "[ﾘｰﾁ]" : ""} ${p.score}点`;
           infoStack.appendChild(tagDiv);
@@ -3017,7 +3214,9 @@
           const riverDiv = document.createElement("div");
           riverDiv.className = "seat-river";
           const playerDiscards = state.discards.filter(d => d.fromId === p.id);
-          playerDiscards.forEach(d => {
+          if (centerRiver) {
+            seatsContainer.appendChild(buildCenterRiver(posClass, playerDiscards, tableEl));
+          } else playerDiscards.forEach(d => {
             const tileEl = document.createElement("div");
             tileEl.className = `tile river ${facingClass}` + (d.riichi ? " riichi-discard" : "");
             const charSpan = document.createElement("span");
@@ -3026,7 +3225,7 @@
             tileEl.appendChild(charSpan);
             riverDiv.appendChild(tileEl);
           });
-          infoStack.appendChild(riverDiv);
+          if (!centerRiver) infoStack.appendChild(riverDiv);
 
           seatDiv.appendChild(infoStack);
           seatsContainer.appendChild(seatDiv);
@@ -3128,8 +3327,16 @@
         }
         renderMultiNameList();
         broadcastLobbyState();
+      } else if (data.type === "phase_ack") {
+        const pl = state.players.find(p => p.id === guestId);
+        if (pl) pl.acked = data.phase;
+        renderMultiNameList();
+        broadcastLobbyState();
+      } else if (data.type === "resync") {
+        const conn = state.connections.find(c => c._guestId === guestId);
+        if (conn && conn.open) hostReplayMissed(conn, data.lastSeq || 0);
       } else if (data.type === "score_table_ok") {
-        state.confirmedScoreTableIds.add(data.playerId);
+        state.confirmedScoreTableIds.add(guestId);
         updateScoreReadyText();
         checkAllScoreConfirmedForHost();
       } else if (data.type === "roulette_stop_request") {
@@ -3177,11 +3384,21 @@
     }
 
     function handleGuestReceivedMessage(data) {
+      // 進行メッセージは番号順に1回だけ処理（再送された古い/重複メッセージは無視）
+      if (SEQ_TYPES[data.type] && data.seq != null) {
+        if (data.seq <= state.guestSeq) return;
+        state.guestSeq = data.seq;
+        state.guestPhase = SEQ_TYPES[data.type];
+      }
       if (data.type === "assign_id") {
         state.myId = data.id;
+      } else if (data.type === "game_in_progress") {
+        document.getElementById("guest-conn-status").textContent = "このルームはすでにゲーム中のため参加できません。";
+        showToast("すでにゲーム中のため参加できません", 4000);
       } else if (data.type === "room_full") {
         document.getElementById("guest-conn-status").textContent = "満員のため入室できませんでした。";
       } else if (data.type === "lobby_state") {
+        if (["scorecheck", "order", "playing", "result"].includes(state.guestPhase)) return;
         state.maxPlayers = data.maxPlayers;
         state.players = data.players;
         const cur = state.players.filter(p => p.connected).length;
@@ -3189,12 +3406,23 @@
         renderMultiNameList();
       } else if (data.type === "go_name_rule") {
         state.players = data.players;
+        stopFireworks();
+        closeModal("result-modal");
+        ["btn-guest-rematch", "btn-guest-quit"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
         openMultiNameRuleScreen();
+        guestSendSafe({ type: "phase_ack", phase: "name" });
       } else if (data.type === "open_score_check") {
         state.currentRound = data.round;
         state.totalRounds = data.totalRounds;
         state.deckRule = data.deckRule;
         state.players = data.players;
+        stopFireworks();
+        closeModal("result-modal");
+        ["btn-guest-rematch", "btn-guest-quit"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
+        state.seenDrawSeq = 0; state.blinkUntil = 0; state.badSlots = [];
+        state.discards = []; state.turnCountInRound = 0; state.hasDrawnThisTurn = false;
+        state.selectedSlotIdx = null; state.chanceCategory = "";
+        state.confirmedScoreTableIds = new Set();
         showPreRouletteScoreModal();
       } else if (data.type === "score_ready_count") {
         document.getElementById("ready-count-text").textContent = `得点表の確認完了：${data.count} / ${data.total} 人`;
