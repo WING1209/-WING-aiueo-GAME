@@ -735,6 +735,10 @@
       text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
     }
 
+    .hand-slot.draw-blink { animation: drawBlink 0.6s ease-in-out 5; }
+    .hand-slot.bad-blink { animation: badBlink 0.7s ease-in-out 5; border-color: #e5254b !important; }
+    @keyframes drawBlink { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,200,0,0); } 50% { opacity: .25; box-shadow: 0 0 14px 4px rgba(255,200,0,.95); } }
+    @keyframes badBlink { 0%,100% { opacity: 1; background: #fff; } 50% { opacity: .5; background: #ff9aa9; box-shadow: 0 0 14px 4px rgba(229,37,75,.9); } }
     .hand-slot.selected-slot {
       transform: translateY(-8px);
       border-color: var(--accent-pink);
@@ -1446,6 +1450,108 @@
       "国": ["にほん","にっぽん","あめりか","いぎりす","ふらんす","どいつ","いたりあ","ちゅうごく","かんこく","いんど","ぶらしる","かなだ","おーすとらりあ","すぺいん","ろしあ","たい","べとなむ","えじぷと","めきしこ"]
     };
 
+
+    const EXTRA_CATEGORY_WORDS = {
+      "動物": "いぬ ねこ さる くま とら しし ひょう かば さい らくだ やぎ ろば ぞう きりん うさぎ きつね たぬき いたち かもしか あざらし らっこ ぺんぎん ふくろう わし たか つる はと すずめ からす にわとり あひる かえる へび ひよこ いるか しゃち さめ たこ いか えび かに あじ たい ふぐ うなぎ ごりら ちーたー かんがるー もぐら こうもり",
+      "虫": "あり はち はえ か のみ しらみ ごきぶり こおろぎ すずむし きりぎりす せみ とんぼ ちょうちょう てんとうむし くも むかで やすで かげろう ほたる あぶ ばった いなご さそり",
+      "食べ物": "ごはん おにぎり ぱん ぱすた かれー らーめん すし さしみ てんぷら やきそば おでん なっとう とうふ みそ しお さとう あめ ちーず ばたー ひじき のり ねぎ たまねぎ にんじん だいこん きゃべつ とまと きゅうり なす ぴーまん ごぼう れんこん じゃがいも さつまいも ぶどう めろん れもん ばなな もも すいか りんご みかん いちご ぷりん けーき くっきー ちょこ ぎょうざ はんばーぐ こーひー こうちゃ じゅーす ぎゅうにゅう たまご にく さかな",
+      "色": "あか あお きいろ みどり しろ くろ むらさき ももいろ だいだい はいいろ ちゃいろ こん きん ぎん くれない あいいろ もえぎ ぴんく ぐりーん ぶるー れっど いえろー ぱーぷる おれんじ",
+      "自然": "やま かわ うみ そら くも かぜ あめ ゆき ほし つき たいよう もり はやし はな き くさ いし いわ しま たに たき なみ ひ つち みず こおり にじ かみなり きり つゆ しも あらし みぞれ いけ みずうみ はま すな だいち さばく かざん さんご こけ",
+      "国": "にほん あめりか いぎりす ふらんす どいつ いたりあ ちゅうごく かんこく いんど ぶらじる かなだ ろしあ すぺいん めきしこ えじぷと たい べとなむ ふぃりぴん おーすとらりあ ぎりしゃ とるこ すいす おらんだ ぺるー ちり きゅーば のるうぇー すうぇーでん"
+    };
+    const COMMON_WORDS = "あい あお あか あき あさ あし あす あせ あな あに あね あひる あめ あり いえ いか いし いす いと いぬ いね いま いも いろ うえ うし うた うま うみ うめ えき えさ えび おか おに おの おび おもち かい かお かぎ かぜ かた かど かに かみ から かわ き きく きた きって きり くつ くに くび くま くり けむり こえ こころ こども ごはん こめ さか さけ さら しお しか しま しろ すし すな せかい せき そと そら たこ たね たび たま たまご ちず ちから つえ つき つくえ つち つな つる て てがみ てら とけい とこ とり とら なし なつ なみ にく にじ にわ ぬの ね ねこ ねぎ のり のみ は はし はな はる ひ ひと ひる ふく ふね ふゆ へや ほし ほん まど まめ みち みみ みず みせ むし むね め めがね もち もり やさい やま ゆめ よる らいおん りんご るす れきし ろうそく わたし わに ありがとう おはよう こんにちは さようなら しりとり あいさつ あんこ いちば うちわ えんぴつ おかし おんがく かばん かめら きもの くすり ことば さくら しんぶん すいえい せんせい たいこ だいどころ ちきゅう つくえ でんしゃ とうきょう どうぶつ なまえ にんぎょう ぬいぐるみ ねんど のうじょう はみがき ひこうき ふうせん ぼうし まくら みかん むぎ めだま もくば やきとり ゆうびん ようふく らくがき りょこう れいぞうこ ろーる わらい";
+    const DICT_BY_CATEGORY = {};
+    const DICT_SET = new Set();
+    (function buildDictionary() {
+      Object.keys(CHANCE_EXAMPLES).forEach(cat => {
+        const list = [...CHANCE_EXAMPLES[cat], ...(EXTRA_CATEGORY_WORDS[cat] || "").split(" ")].filter(Boolean);
+        DICT_BY_CATEGORY[cat] = new Set(list.map(normalizeWord));
+        DICT_BY_CATEGORY[cat].forEach(w => DICT_SET.add(w));
+      });
+      COMMON_WORDS.split(" ").filter(Boolean).forEach(w => DICT_SET.add(normalizeWord(w)));
+    })();
+
+    const onlineWordCache = new Map();
+    async function lookupWordOnline(word) {
+      if (onlineWordCache.has(word)) return onlineWordCache.get(word);
+      let result = null; // true=実在 / false=なし / null=通信不可
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4000);
+        const url = "https://ja.wiktionary.org/w/api.php?action=query&format=json&origin=*&titles=" + encodeURIComponent(word);
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(timer);
+        const json = await res.json();
+        const pages = json && json.query && json.query.pages ? Object.values(json.query.pages) : [];
+        result = pages.length > 0 && !("missing" in pages[0]);
+      } catch (e) {
+        result = null;
+      }
+      if (result !== null) onlineWordCache.set(word, result);
+      return result;
+    }
+
+    function extractWordGroups(slots) {
+      const groups = [];
+      let cur = null;
+      slots.forEach((ch, i) => {
+        if (ch) {
+          if (!cur) { cur = { word: "", idxs: [] }; groups.push(cur); }
+          cur.word += ch;
+          cur.idxs.push(i);
+        } else {
+          cur = null;
+        }
+      });
+      return groups;
+    }
+
+    // 手牌の全グループが単語か判定（内蔵辞書 → オンライン辞書）
+    async function validateHandWords(slots) {
+      const groups = extractWordGroups(slots);
+      let offline = false;
+      const results = await Promise.all(groups.map(async g => {
+        const norm = normalizeWord(g.word);
+        if (norm[0] === "ー") return false;
+        if (DICT_SET.has(norm)) return true;
+        const online = await lookupWordOnline(norm);
+        if (online === null) { offline = true; return true; }
+        return online;
+      }));
+      const bad = groups.filter((g, i) => !results[i]);
+      return { ok: bad.length === 0, bad, offline };
+    }
+
+    function showHandError(bad, prefix) {
+      state.badSlots = bad.flatMap(g => g.idxs);
+      state.badBlinkUntil = Date.now() + 3600;
+      renderGameBoard();
+      const names = bad.map(g => `「${g.word}」`).join("、");
+      const msg = `${prefix}${names} は単語になっていません。点滅している牌を並べ替えてください。`;
+      const evalEl = document.getElementById("word-eval-preview");
+      if (evalEl) { evalEl.textContent = "⚠ " + msg; evalEl.style.color = "#e5254b"; }
+      showToast("⚠ " + msg, 5200);
+      clearTimeout(showHandError._t);
+      showHandError._t = setTimeout(() => {
+        state.badSlots = [];
+        renderGameBoard();
+        if (evalEl) evalEl.style.color = "";
+      }, 3700);
+    }
+
+    // 引いた牌を「手持ちの一番右の牌のすぐ右」に置く
+    function addDrawnTileToRight(player, tile) {
+      let last = -1;
+      player.slots.forEach((v, i) => { if (v !== null) last = i; });
+      let idx = last + 1;
+      if (idx >= 20) idx = player.slots.findIndex(v => v === null);
+      if (idx === -1) return -1;
+      player.slots[idx] = tile;
+      player.lastDrawnIdx = idx;
+      player.drawSeq = (player.drawSeq || 0) + 1;
+      return idx;
+    }
+
     /* =========================================================
      * 3. アプリ状態管理
      * ========================================================= */
@@ -1469,6 +1575,8 @@
       chanceCategory: "",
       hasDrawnThisTurn: false,
       selectedSlotIdx: null,
+      blinkIdx: null, blinkUntil: 0, seenDrawSeq: 0,
+      badSlots: [], badBlinkUntil: 0,
       confirmedScoreTableIds: new Set(),
       rouletteTimer: null,
       rouletteCurrent: "",
@@ -1912,7 +2020,12 @@
         p.slots = Array(20).fill(null);
         p.riichi = false;
         p.isDealer = false;
+        p.drawSeq = 0;
+        p.lastDrawnIdx = null;
       });
+      state.seenDrawSeq = 0;
+      state.blinkUntil = 0;
+      state.badSlots = [];
       state.discards = [];
       state.turnCountInRound = 0;
       state.hasDrawnThisTurn = false;
@@ -2132,6 +2245,7 @@
     function onDoubleTapTwentySlot(idx) {
       const me = getMyPlayer();
       if (!me) return;
+      state.blinkUntil = 0; state.badSlots = [];
 
       me.slots.splice(idx, 0, null);
       me.slots.length = 20;
@@ -2150,6 +2264,7 @@
     function onClickTwentySlot(idx) {
       const me = getMyPlayer();
       if (!me) return;
+      state.blinkUntil = 0; state.badSlots = [];
 
       if (state.selectedSlotIdx === null) {
         if (me.slots[idx] !== null) {
@@ -2228,7 +2343,7 @@
         }
       }
       const tile = state.wall.shift();
-      addTileToPlayerSlots(player, tile);
+      addDrawnTileToRight(player, tile);
       state.hasDrawnThisTurn = true;
       renderGameBoard();
       syncStateToGuestsIfHost();
@@ -2308,15 +2423,13 @@
 
     function matchesChanceCategory(words, category) {
       if (!category) return false;
-      const list = CHANCE_EXAMPLES[category] || [];
-      return words.some(w => {
-        const nw = normalizeWord(w);
-        if (list.some(ex => normalizeWord(ex) === nw || nw.includes(normalizeWord(ex)))) {
-          return true;
-        }
-        if (nw === normalizeWord(category)) return true;
-        return false;
-      });
+      // カテゴリー（動物・虫・食べ物・色・自然・国）：その分類の単語と完全一致
+      if (DICT_BY_CATEGORY[category]) {
+        return words.some(w => DICT_BY_CATEGORY[category].has(normalizeWord(w)));
+      }
+      // 名前：単語の中にその名前が含まれていれば該当
+      const nm = normalizeWord(category);
+      return !!nm && words.some(w => normalizeWord(w).includes(nm));
     }
 
     function evaluateWinningSlots(player, opts = {}) {
@@ -2409,13 +2522,13 @@
       const me = getMyPlayer();
       const lastDiscard = state.discards.pop();
       if (!lastDiscard || !me) return;
-      addTileToPlayerSlots(me, lastDiscard.tile);
+      addDrawnTileToRight(me, lastDiscard.tile);
 
       if (state.wall.length > 0) {
-        addTileToPlayerSlots(me, state.wall.shift());
+        addDrawnTileToRight(me, state.wall.shift());
       } else if (state.deckRule === "refill") {
         state.wall = buildFullWall();
-        addTileToPlayerSlots(me, state.wall.shift());
+        addDrawnTileToRight(me, state.wall.shift());
       }
 
       state.hasDrawnThisTurn = true;
@@ -2424,38 +2537,56 @@
       showToast(`「${lastDiscard.tile}」をもらいました！不要な牌を1つ選んで「捨てる」を押してください。`);
     }
 
-    function actionClaimAndWin() {
+    async function actionClaimAndWin() {
       const me = getMyPlayer();
       if (!me) return;
       if (me.slots[0] === null) {
         showToast("一番左（1マス目）が空白です！左詰めで配置してください。");
         return;
       }
-      const lastDiscard = state.discards.pop();
+      const lastDiscard = state.discards[state.discards.length - 1];
       if (!lastDiscard) return;
-      addTileToPlayerSlots(me, lastDiscard.tile);
+      const tmp = [...me.slots];
+      const empty = tmp.findIndex(v => v === null);
+      if (empty === -1) return;
+      tmp[empty] = lastDiscard.tile;
       closeModal("action-menu-modal");
+      const v = await validateHandWords(tmp);
+      if (!v.ok) {
+        showHandError(v.bad, "もらってあがれません：");
+        return;
+      }
+      state.discards.pop();
+      addDrawnTileToRight(me, lastDiscard.tile);
       finalizeWin(me, "claim", lastDiscard.fromId);
     }
 
-    function actionDeclareRiichi() {
+    async function actionDeclareRiichi() {
       const me = getMyPlayer();
       if (!me) return;
       if (state.selectedSlotIdx === null || me.slots[state.selectedSlotIdx] === null) {
         showToast("リーチ宣言で捨てる牌を先に20マスから選択してください");
         return;
       }
-      me.riichi = true;
-      const tile = me.slots[state.selectedSlotIdx];
-      me.slots[state.selectedSlotIdx] = null;
-      state.selectedSlotIdx = null;
+      const discardIdx = state.selectedSlotIdx;
+      const after = [...me.slots];
+      after[discardIdx] = null;
       closeModal("action-menu-modal");
+      const v = await validateHandWords(after);
+      if (!v.ok) {
+        showHandError(v.bad, "リーチできません：");
+        return;
+      }
+      me.riichi = true;
+      const tile = me.slots[discardIdx];
+      me.slots[discardIdx] = null;
+      state.selectedSlotIdx = null;
       triggerRandomEffect();
       showToast(`✨ ${me.name} がリーチ宣言！`);
       discardTileAndAdvance(me, tile, true);
     }
 
-    function actionDeclareWin() {
+    async function actionDeclareWin() {
       const me = getMyPlayer();
       if (!me) return;
       if (me.slots[0] === null) {
@@ -2468,6 +2599,12 @@
         return;
       }
       closeModal("action-menu-modal");
+      const v = await validateHandWords(me.slots);
+      if (!v.ok) {
+        showHandError(v.bad, "あがれません：");
+        return;
+      }
+      if (v.offline) showToast("オンライン辞書に接続できないため、内蔵辞書にない言葉は仮に認めました", 3000);
       finalizeWin(me, "tsumo", null);
     }
 
@@ -2684,55 +2821,36 @@
       return { lv, winProb, smartWordProb, wordLen };
     }
 
+    // CPUは辞書の単語だけで10文字を組んであがる（必ず有効な単語になる）
     function arrangeCPUHandForWin(cpu, filledIndices, cfg) {
-      const chanceWords = CHANCE_EXAMPLES[state.chanceCategory] || [];
-      const allTiles = filledIndices.map(i => cpu.slots[i]);
-
-      // 高レベル時はチャンスカテゴリーの単語を優先して並べる
-      if (cfg.lv >= 4 && chanceWords.length > 0 && Math.random() < cfg.smartWordProb) {
-        const candidates = chanceWords
-          .map(w => [...normalizeWord(w)])
-          .filter(chars => chars.length >= 2 && chars.length <= 6 && chars.length <= allTiles.length);
-
-        for (const chars of shuffleArray(candidates)) {
-          const pool = [...allTiles];
-          const picked = [];
-          let ok = true;
-          for (const ch of chars) {
-            const idx = pool.findIndex(t => normalizeSmallKana(t) === ch);
-            if (idx === -1) {
-              ok = false;
-              break;
-            }
-            picked.push(pool.splice(idx, 1)[0]);
-          }
-          if (ok && picked.length >= 2) {
-            const nextSlots = Array(20).fill(null);
-            let cursor = 0;
-            picked.forEach(t => {
-              if (cursor < 20) nextSlots[cursor++] = t;
-            });
-            cursor++; // 空白マスで区切り
-            const restCount = Math.min(10 - picked.length, pool.length, 20 - cursor);
-            for (let i = 0; i < restCount; i++) {
-              nextSlots[cursor++] = pool[i];
-            }
-            cpu.slots = nextSlots;
-            return;
-          }
+      const all = [...DICT_SET].filter(w => !w.includes("ー") || w[0] !== "ー");
+      const chanceSet = DICT_BY_CATEGORY[state.chanceCategory];
+      const chancePool = chanceSet ? [...chanceSet] : [];
+      for (let attempt = 0; attempt < 300; attempt++) {
+        const useChance = chancePool.length > 0 && cfg.lv >= 4 && Math.random() < cfg.smartWordProb;
+        const picked = [];
+        let total = 0;
+        if (useChance) {
+          const w = chancePool[Math.floor(Math.random() * chancePool.length)];
+          if (w.length <= 8) { picked.push(w); total += w.length; }
+        }
+        let guard = 0;
+        while (total < 10 && guard++ < 12) {
+          const w = all[Math.floor(Math.random() * all.length)];
+          if (total + w.length <= 10) { picked.push(w); total += w.length; }
+        }
+        if (total === 10) {
+          const next = Array(20).fill(null);
+          let cursor = 0;
+          picked.forEach(w => {
+            [...w].forEach(ch => { if (cursor < 20) next[cursor++] = ch; });
+            cursor++;
+          });
+          cpu.slots = next;
+          return true;
         }
       }
-
-      // 通常・低レベル時は指定文字数区切りで左詰め配置
-      const tenTiles = allTiles.slice(0, 10);
-      cpu.slots = Array(20).fill(null);
-      let slotIdx = 0;
-      for (let i = 0; i < tenTiles.length && slotIdx < 20; i++) {
-        cpu.slots[slotIdx++] = tenTiles[i];
-        if ((i + 1) % cfg.wordLen === 0 && slotIdx < 20) {
-          slotIdx++; // 空白区切り
-        }
-      }
+      return false;
     }
 
     function chooseCPUDiscardIndex(cpu, filledIndices, cfg) {
@@ -2787,9 +2905,10 @@
 
       const filledIndices = cpu.slots.map((v, i) => v !== null ? i : -1).filter(i => i !== -1);
       if (filledIndices.length >= 10 && Math.random() < cfg.winProb) {
-        arrangeCPUHandForWin(cpu, filledIndices, cfg);
-        finalizeWin(cpu, "tsumo", null);
-        return;
+        if (arrangeCPUHandForWin(cpu, filledIndices, cfg)) {
+          finalizeWin(cpu, "tsumo", null);
+          return;
+        }
       }
 
       const dropIdx = chooseCPUDiscardIndex(cpu, filledIndices, cfg);
@@ -2922,11 +3041,19 @@
           evalEl.textContent = "タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り";
         }
 
+        if (me.drawSeq && me.drawSeq !== state.seenDrawSeq) {
+          state.seenDrawSeq = me.drawSeq;
+          state.blinkIdx = me.lastDrawnIdx;
+          state.blinkUntil = Date.now() + 3600;
+        }
+        const nowMs = Date.now();
         me.slots.forEach((ch, idx) => {
           const slotEl = document.createElement("div");
           slotEl.className =
             "hand-slot" +
             (ch !== null ? " has-tile" : "") +
+            (ch !== null && state.blinkIdx === idx && nowMs < state.blinkUntil ? " draw-blink" : "") +
+            (ch !== null && nowMs < state.badBlinkUntil && state.badSlots.includes(idx) ? " bad-blink" : "") +
             (state.selectedSlotIdx === idx ? " selected-slot" : "");
           slotEl.textContent = ch || "";
 
