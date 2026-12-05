@@ -222,7 +222,6 @@
       cursor: not-allowed;
     }
 
-    /* ゲーム画面用の小さめコンパクトボタン */
     .btn-mini {
       padding: 6px 10px;
       font-size: 0.78rem;
@@ -272,44 +271,68 @@
       border-color: var(--accent-pink);
     }
 
-    /* 麻雀牌（3D立体感） */
-    .tile {
-      width: 34px;
-      height: 46px;
+    /* 麻雀牌（河・背面牌） */
+    .tile.river {
+      width: 22px;
+      height: 30px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--ink);
       background: linear-gradient(180deg, #ffffff 0%, var(--tile-ivory) 78%, #eadcc3 100%);
-      border: 2px solid var(--ink);
-      border-bottom: 5px solid var(--tile-shadow);
-      border-radius: 6px;
+      border: 1.5px solid var(--ink);
+      border-bottom: 3px solid var(--tile-shadow);
+      border-radius: 4px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
-      font-weight: 900;
-      color: var(--ink);
-      box-shadow: 0 3px 6px rgba(0,0,0,0.32);
-      cursor: pointer;
-      position: relative;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
       flex-shrink: 0;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
 
-    /* 河（捨て牌）用の小さめ牌 */
-    .tile.river {
-      width: 24px;
-      height: 32px;
-      font-size: 0.82rem;
-      border-width: 1.5px;
-      border-bottom-width: 3px;
-      border-radius: 4px;
-      cursor: default;
-    }
-
-    /* リーチ宣言で捨てた牌は横向き */
     .tile.river.riichi-discard {
-      width: 32px;
-      height: 24px;
+      width: 30px;
+      height: 22px;
       border-bottom: 1.5px solid var(--ink);
       border-right: 3px solid var(--tile-shadow);
+    }
+
+    /* 相手プレイヤーの背面牌（伏せ牌） */
+    .opp-backs-row {
+      display: flex;
+      gap: 2px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+    }
+
+    .opp-backs-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tile-back-h {
+      width: 12px;
+      height: 18px;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      border: 1px solid #0f172a;
+      border-bottom: 2.5px solid #091124;
+      border-radius: 2.5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+      flex-shrink: 0;
+    }
+
+    .tile-back-v {
+      width: 18px;
+      height: 11px;
+      background: linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%);
+      border: 1px solid #0f172a;
+      border-right: 2.5px solid #091124;
+      border-radius: 2.5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+      flex-shrink: 0;
     }
 
     /* =========================================================
@@ -322,7 +345,6 @@
       justify-content: space-between;
     }
 
-    /* 卓＋右サイド操作ボタンのメイン領域 */
     .arena-main {
       flex: 1;
       display: flex;
@@ -333,7 +355,6 @@
       position: relative;
     }
 
-    /* 3Dパース空間 */
     .table-perspective {
       flex: 1;
       perspective: 780px;
@@ -347,14 +368,14 @@
 
     /* 四角形卓（2〜4人用） */
     .mahjong-table {
-      width: min(94%, 640px);
-      height: min(94%, 420px);
+      width: min(95%, 650px);
+      height: min(95%, 430px);
       background:
         radial-gradient(circle at 50% 48%, rgba(74, 222, 128, 0.24), transparent 65%),
         linear-gradient(180deg, #1b9648 0%, #116932 100%);
       border: 10px solid #6b3410;
       border-radius: 22px;
-      transform: rotateX(32deg);
+      transform: rotateX(30deg);
       transform-origin: center 55%;
       box-shadow:
         0 20px 36px rgba(0, 0, 0, 0.65),
@@ -376,16 +397,16 @@
       box-shadow: none;
     }
 
-    /* 卓中央のデジタル表示枠（画像の中央枠イメージ） */
+    /* 卓中央のデジタル表示枠 */
     .center-compass {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 158px;
-      height: 112px;
+      width: 152px;
+      height: 102px;
       background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      border: 4px solid #38bdf8;
+      border: 3.5px solid #38bdf8;
       border-radius: 14px;
       box-shadow: 0 6px 14px rgba(0,0,0,0.6), inset 0 0 12px rgba(56,189,248,0.4);
       color: #fff;
@@ -399,68 +420,77 @@
     }
 
     .compass-round {
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 900;
       color: #ffd000;
       line-height: 1.1;
     }
 
     .compass-wall {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 900;
       color: #fff;
       margin: 2px 0;
     }
 
     .compass-chance {
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       font-weight: 900;
       background: linear-gradient(90deg, #ff3b82, #f97316);
       padding: 2px 8px;
       border-radius: 999px;
-      max-width: 144px;
+      max-width: 140px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     .compass-turn {
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: #7dd3fc;
       font-weight: 800;
       margin-top: 2px;
     }
 
-    /* 各座席（プレイヤー名＋捨て牌の河） */
+    /* 各座席（背面牌＋プレイヤー名＋捨て牌の河） */
     .seat-zone {
       position: absolute;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       z-index: 6;
-      max-width: 210px;
+      max-width: 225px;
+    }
+
+    .seat-zone.side-seat {
+      flex-direction: row;
+      gap: 4px;
+    }
+
+    .seat-side-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
     }
 
     .seat-tag {
-      background: rgba(15, 23, 42, 0.84);
+      background: rgba(15, 23, 42, 0.85);
       color: #fff;
       border: 1.5px solid rgba(255,255,255,0.35);
       border-radius: 999px;
-      padding: 2px 9px;
-      font-size: 0.68rem;
+      padding: 1.5px 8px;
+      font-size: 0.66rem;
       font-weight: 900;
       white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 4px;
     }
 
     .seat-tag.active-turn {
       background: #ffd000;
       color: #1e293b;
       border-color: #fff;
-      box-shadow: 0 0 12px #ffd000;
+      box-shadow: 0 0 10px #ffd000;
     }
 
     .seat-river {
@@ -468,27 +498,27 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 2px;
-      max-width: 175px;
-      min-height: 34px;
+      max-width: 170px;
+      min-height: 32px;
       background: rgba(0, 0, 0, 0.22);
       border-radius: 6px;
       padding: 2px 4px;
     }
 
-    /* 四角形卓の座席配置（top=対面, left=左, right=右, bottom=自分） */
-    .pos-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
-    .pos-top    { top: 6px; left: 50%; transform: translateX(-50%); }
+    /* 四角形卓の座席配置 */
+    .pos-bottom { bottom: 5px; left: 50%; transform: translateX(-50%); }
+    .pos-top    { top: 5px; left: 50%; transform: translateX(-50%); }
     .pos-left   { top: 50%; left: 8px; transform: translateY(-50%); }
     .pos-right  { top: 50%; right: 8px; transform: translateY(-50%); }
 
-    /* 五角形卓（5人）の座席配置（下辺=自分、左下辺、左上辺、右上辺、右下辺） */
-    .pos-p5-0 { bottom: 14px; left: 50%; transform: translateX(-50%); }
-    .pos-p5-1 { top: 58%; left: 10%; transform: translateY(-50%); }
-    .pos-p5-2 { top: 18%; left: 22%; }
-    .pos-p5-3 { top: 18%; right: 22%; }
-    .pos-p5-4 { top: 58%; right: 10%; transform: translateY(-50%); }
+    /* 五角形卓（5人）の座席配置 */
+    .pos-p5-0 { bottom: 12px; left: 50%; transform: translateX(-50%); }
+    .pos-p5-1 { top: 57%; left: 9%; transform: translateY(-50%); }
+    .pos-p5-2 { top: 15%; left: 21%; }
+    .pos-p5-3 { top: 15%; right: 21%; }
+    .pos-p5-4 { top: 57%; right: 9%; transform: translateY(-50%); }
 
-    /* ③ 邪魔にならない右端コンパクト操作パネル */
+    /* ③ 右端コンパクト操作パネル */
     .side-mini-controls {
       display: flex;
       flex-direction: column;
@@ -498,9 +528,9 @@
       padding: 2px;
     }
 
-    /* ④ 手持ちの牌20マス入れ替えエリア（専用ドックなし・スリム配置） */
+    /* ④ 手持ちの牌20マス入れ替えエリア */
     .hand-rack-area {
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(15, 23, 42, 0.88);
       border: 2px solid rgba(255, 255, 255, 0.25);
       border-radius: 12px;
       padding: 5px 8px;
@@ -514,7 +544,7 @@
       justify-content: space-between;
       gap: 6px;
       color: #fff;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       margin-bottom: 4px;
     }
 
@@ -524,14 +554,13 @@
       font-weight: 900;
       padding: 2px 8px;
       border-radius: 6px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       display: none;
     }
     .left-align-warning.active {
       display: inline-block;
     }
 
-    /* 20マス横並びグリッド（スマホ横画面でも1行20マスが収まる可変幅） */
     .twenty-slots-row {
       display: grid;
       grid-template-columns: repeat(20, minmax(0, 1fr));
@@ -573,7 +602,7 @@
       position: absolute;
       bottom: 1px;
       right: 2px;
-      font-size: 0.48rem;
+      font-size: 0.46rem;
       opacity: 0.45;
       pointer-events: none;
     }
@@ -871,7 +900,7 @@
     </div>
   </section>
 
-  <!-- ③ ゲーム本編画面（斜め上見下ろし3D卓＋右端小さめ操作ボタン＋20マス手持ち入れ替え） -->
+  <!-- ③ ゲーム本編画面 -->
   <section id="game-screen" class="screen">
     <div class="arena-main">
       <!-- 斜め上から見下ろす麻雀卓 -->
@@ -885,12 +914,12 @@
             <div id="compass-turn" class="compass-turn">順番：-</div>
           </div>
 
-          <!-- 各プレイヤー座席＆それぞれの捨て牌（河）をJSで動的生成 -->
+          <!-- 各プレイヤー座席＆背面牌＆捨て牌（河） -->
           <div id="table-seats-container"></div>
         </div>
       </div>
 
-      <!-- 邪魔にならない右端の小さめボタン群（専用UIなし） -->
+      <!-- 右端コンパクト操作パネル -->
       <div class="side-mini-controls">
         <button id="btn-draw-next" class="btn btn-blue btn-mini" onclick="onDrawOrNextButton()">次へ(引く)</button>
         <button id="btn-discard-selected" class="btn btn-orange btn-mini" onclick="onDiscardSelectedTile()">捨てる</button>
@@ -899,7 +928,7 @@
       </div>
     </div>
 
-    <!-- ④ 手持ちの牌20マス入れ替えエリア（左詰め必須・空白で単語区切り） -->
+    <!-- ④ 手持ちの牌20マス入れ替えエリア（1タップ入替／ダブルタップで1マス右へズレる） -->
     <div class="hand-rack-area">
       <div class="hand-rack-header">
         <div>
@@ -908,7 +937,7 @@
         </div>
         <span id="left-align-warning" class="left-align-warning">⚠ 一番左（1マス目）が空白です！左詰めで配置してください</span>
         <span id="word-eval-preview" style="color:#a7f3d0; font-weight:800;">
-          タップ→別マスをタップで入替／空白マスで文字区切り
+          タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り
         </span>
       </div>
 
@@ -977,7 +1006,7 @@
     </div>
   </div>
 
-  <!-- アクションメニューモーダル（もらう／もらってあがり／リーチ／あがり） -->
+  <!-- アクションメニューモーダル -->
   <div id="action-menu-modal" class="overlay">
     <div class="modal-box">
       <h3 style="margin-top:0;">メニュー</h3>
@@ -1101,7 +1130,6 @@
 
     /* =========================================================
      * 3. アプリ状態管理
-     *   ※各プレイヤーは 20マスの slots 配列（null または 1文字）で手牌を保持
      * ========================================================= */
     const state = {
       menuMode: "solo",
@@ -1113,12 +1141,12 @@
       totalRounds: 1,
       currentRound: 1,
       deckRule: "end",
-      players: [], // { id, name, isCPU, score, slots: Array(20), riichi, isDealer, connected, rematchChoice }
+      players: [],
       turnOrder: [],
       currentTurnIdx: 0,
       turnCountInRound: 0,
       wall: [],
-      discards: [], // { tile, fromId, riichi }
+      discards: [],
       chanceCategory: "",
       hasDrawnThisTurn: false,
       selectedSlotIdx: null,
@@ -1197,7 +1225,6 @@
       }
     })();
 
-    // 配牌配列を20マスの左詰めにセットするヘルパー
     function createLeftAlignedSlots(tiles) {
       const arr = Array(20).fill(null);
       tiles.forEach((t, i) => {
@@ -1206,7 +1233,6 @@
       return arr;
     }
 
-    // プレイヤーの20マスに1牌追加するヘルパー（一番左の空きマスへ入れる）
     function addTileToPlayerSlots(player, tile) {
       const emptyIdx = player.slots.findIndex(v => v === null);
       if (emptyIdx !== -1) {
@@ -1219,7 +1245,7 @@
     }
 
     /* =========================================================
-     * 5. ⑤ 一人プレイ：自分＋CPU 3名（計4名）で構成
+     * 5. 一人プレイ：自分＋CPU 3名（計4名）
      * ========================================================= */
     function startSoloFlow() {
       state.isHost = true;
@@ -1230,7 +1256,6 @@
       state.totalRounds = 1;
       state.currentRound = 1;
 
-      // 自分＋CPU3名＝計4名
       const cpuNames = ["さくら", "そら", "もち"];
       state.players = [
         { id: "p0", name: state.myName, isCPU: false, score: 0, slots: Array(20).fill(null), riichi: false, isDealer: false, connected: true },
@@ -1547,7 +1572,6 @@
         p.isDealer = (p.id === shuffledOrder[0]);
       });
 
-      // 山生成・配牌（親11個、子9個を20マスへ左詰め）
       const wall = buildFullWall();
       state.players.forEach(p => {
         const count = p.isDealer ? 11 : 9;
@@ -1657,7 +1681,7 @@
     }
 
     /* =========================================================
-     * 8. ④ 20マス入れ替え操作＆ターン進行
+     * 8. 20マス入れ替え（1タップ入替／ダブルタップで1マス右へズレる）
      * ========================================================= */
     function getCurrentTurnPlayer() {
       const id = state.turnOrder[state.currentTurnIdx];
@@ -1683,13 +1707,32 @@
       }
     }
 
-    // 20マスの任意マスをタップ（1度タップで選択→別マスタップでいつでも入れ替え）
+    // ダブルタップ/ダブルクリック時：idx とそれより右側の牌（空白含む）を1マス右へズレる
+    function onDoubleTapTwentySlot(idx) {
+      const me = getMyPlayer();
+      if (!me) return;
+
+      // idx の位置に空白（null）を挿入し、右側を1マス右へ押し出す（配列長20を維持）
+      me.slots.splice(idx, 0, null);
+      me.slots.length = 20;
+      state.selectedSlotIdx = null;
+
+      if (me.slots[0] === null && countTilesInSlots(me.slots) > 0) {
+        showToast("注意：一番左（1マス目）が空白です！左詰めで配置してください。");
+      } else {
+        showToast(`${idx + 1}マス目から右へ1マスずらしました`);
+      }
+
+      renderGameBoard();
+      syncMySlotsToHostIfGuest();
+    }
+
+    // シングルタップ時：1度タップで選択→別マスタップでいつでも入れ替え
     function onClickTwentySlot(idx) {
       const me = getMyPlayer();
       if (!me) return;
 
       if (state.selectedSlotIdx === null) {
-        // 牌があるマスのみ1回目の選択対象
         if (me.slots[idx] !== null) {
           state.selectedSlotIdx = idx;
           renderGameBoard();
@@ -1698,19 +1741,16 @@
       }
 
       if (state.selectedSlotIdx === idx) {
-        // 同じマスをタップしたら選択解除
         state.selectedSlotIdx = null;
         renderGameBoard();
         return;
       }
 
-      // 別のマス（牌あり・空白どちらでも）をタップしたら即入れ替え
       const temp = me.slots[idx];
       me.slots[idx] = me.slots[state.selectedSlotIdx];
       me.slots[state.selectedSlotIdx] = temp;
       state.selectedSlotIdx = null;
 
-      // 一番左が空白の場合は注意文を表示
       if (me.slots[0] === null && countTilesInSlots(me.slots) > 0) {
         showToast("注意：一番左（1マス目）が空白です！左詰めで配置してください。");
       }
@@ -1742,7 +1782,6 @@
         return;
       }
 
-      // 親の1巡目（11枚配牌済み）は引かずに1個捨ててターン終了
       if (cur.isDealer && state.turnCountInRound === 1) {
         state.hasDrawnThisTurn = true;
         showToast("親の最初の番です。不要な牌を1つ選択して「捨てる」を押してください");
@@ -1925,7 +1964,7 @@
     }
 
     /* =========================================================
-     * 10. アクションメニュー（もらう／もらってあがり／リーチ／あがり）
+     * 10. アクションメニュー
      * ========================================================= */
     function openActionMenuModal() {
       const cur = getCurrentTurnPlayer();
@@ -2240,7 +2279,6 @@
       if (filledIndices.length >= 10 && Math.random() < 0.08) {
         const tenTiles = filledIndices.slice(0, 10).map(i => cpu.slots[i]);
         cpu.slots = Array(20).fill(null);
-        // 左詰めで2文字×5語（空白1マス区切り）を自動構成
         for (let i = 0; i < 10; i++) {
           const wordIdx = Math.floor(i / 2);
           const posInWord = i % 2;
@@ -2258,23 +2296,18 @@
     }
 
     /* =========================================================
-     * 13. ②③④⑤ 卓レイアウト＆誰が何を捨てたか＆20マス描画
+     * 13. 卓レイアウト＆相手の背面牌＆各自の捨て牌＆20マス描画
      * ========================================================= */
     function getSeatPositionClasses(totalCount) {
-      // index 0 は必ず「自分(手前)」
-      // ⑤ マルチ5人の時のみ五角形卓（pos-p5-0 〜 pos-p5-4）
       if (totalCount === 5) {
         return ["pos-p5-0", "pos-p5-1", "pos-p5-2", "pos-p5-3", "pos-p5-4"];
       }
-      // ⑤ マルチ2人の場合は対面で表示
       if (totalCount === 2) {
         return ["pos-bottom", "pos-top"];
       }
-      // ⑤ 3名の場合は前(対面)と左側にもう1名を配置表示
       if (totalCount === 3) {
         return ["pos-bottom", "pos-left", "pos-top"];
       }
-      // ⑤ 4名（一人プレイ4名 / マルチ4名）は四角形卓（自分・左・対面・右）
       return ["pos-bottom", "pos-left", "pos-top", "pos-right"];
     }
 
@@ -2282,7 +2315,6 @@
       const me = getMyPlayer();
       const cur = getCurrentTurnPlayer();
 
-      // 中央デジタルコンパスの更新
       document.getElementById("compass-round").textContent = `第${state.currentRound}/${state.totalRounds}戦`;
       document.getElementById("compass-wall").textContent = `山牌 × ${state.wall.length}`;
       document.getElementById("compass-chance").textContent =
@@ -2290,12 +2322,10 @@
       document.getElementById("compass-turn").textContent =
         `番：${cur ? cur.name : "-"}`;
 
-      // 卓形状の切替（5人の時のみ五角形、それ以外は四角形）
       const tableEl = document.getElementById("mahjong-table");
       const totalPlayers = state.players.length;
       tableEl.classList.toggle("pentagon-mode", totalPlayers === 5);
 
-      // 自分を基準に時計回りでプレイヤー配列を並べ替え
       const seatsContainer = document.getElementById("table-seats-container");
       seatsContainer.innerHTML = "";
 
@@ -2308,16 +2338,37 @@
         const posClasses = getSeatPositionClasses(totalPlayers);
 
         rotatedPlayers.forEach((p, seatIdx) => {
-          const seatDiv = document.createElement("div");
-          seatDiv.className = `seat-zone ${posClasses[seatIdx] || "pos-top"}`;
-
+          const posClass = posClasses[seatIdx] || "pos-top";
+          const isMe = (p.id === me.id);
           const isTurn = cur && cur.id === p.id;
+          const tileCount = countTilesInSlots(p.slots);
+
+          const seatDiv = document.createElement("div");
+          const isSidePos = (posClass === "pos-left" || posClass === "pos-right");
+          seatDiv.className = `seat-zone ${posClass}` + (isSidePos ? " side-seat" : "");
+
+          // ① 相手プレイヤーの背面牌（伏せ牌）を表示
+          if (!isMe) {
+            const backsCount = Math.min(14, Math.max(1, tileCount));
+            const backsEl = document.createElement("div");
+            backsEl.className = isSidePos ? "opp-backs-col" : "opp-backs-row";
+            for (let b = 0; b < backsCount; b++) {
+              const backTile = document.createElement("div");
+              backTile.className = isSidePos ? "tile-back-v" : "tile-back-h";
+              backsEl.appendChild(backTile);
+            }
+            seatDiv.appendChild(backsEl);
+          }
+
+          const infoStack = document.createElement("div");
+          infoStack.className = "seat-side-stack";
+
           const tagDiv = document.createElement("div");
           tagDiv.className = "seat-tag" + (isTurn ? " active-turn" : "");
           tagDiv.textContent = `${p.name}${p.isDealer ? "[親]" : ""}${p.riichi ? "[ﾘｰﾁ]" : ""} ${p.score}点`;
-          seatDiv.appendChild(tagDiv);
+          infoStack.appendChild(tagDiv);
 
-          // ③ 誰が何を捨てたかが各自の席の前に並ぶ河（捨て牌エリア）
+          // 誰が何を捨てたかが各自の席の前に並ぶ河（捨て牌エリア）
           const riverDiv = document.createElement("div");
           riverDiv.className = "seat-river";
           const playerDiscards = state.discards.filter(d => d.fromId === p.id);
@@ -2327,13 +2378,14 @@
             tileEl.textContent = d.tile;
             riverDiv.appendChild(tileEl);
           });
-          seatDiv.appendChild(riverDiv);
+          infoStack.appendChild(riverDiv);
 
+          seatDiv.appendChild(infoStack);
           seatsContainer.appendChild(seatDiv);
         });
       }
 
-      // ④ 手持ち20マス（左詰めチェック＆言葉自動判定プレビュー）
+      // ④ 手持ち20マス（1タップ入替／ダブルタップで1マス右へズレる）
       const slotsRow = document.getElementById("twenty-slots-row");
       slotsRow.innerHTML = "";
       const warnEl = document.getElementById("left-align-warning");
@@ -2345,7 +2397,6 @@
           `${me.name}${me.isDealer ? "【親】" : ""}（${me.score}点・所持${tileCount}枚）`;
         document.getElementById("riichi-status-tag").textContent = me.riichi ? "★リーチ中★" : "";
 
-        // 一番左（index 0）が空白で他に牌がある場合は注意文を表示
         const isLeftEmpty = (me.slots[0] === null && tileCount > 0);
         warnEl.classList.toggle("active", isLeftEmpty);
 
@@ -2355,7 +2406,7 @@
             `区切り判定：[${ev.words.join(" / ")}] ｜ 仮得点：${ev.totalPoints}点` +
             (ev.chanceHit ? "（チャンス2倍中！）" : "");
         } else {
-          evalEl.textContent = "タップ→別マスタップで入替／空白マスで文字区切り";
+          evalEl.textContent = "タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り";
         }
 
         me.slots.forEach((ch, idx) => {
@@ -2371,7 +2422,22 @@
           numHint.textContent = String(idx + 1);
           slotEl.appendChild(numHint);
 
-          slotEl.onclick = () => onClickTwentySlot(idx);
+          // シングルタップとダブルタップを適切に分離
+          let tapTimer = null;
+          slotEl.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (tapTimer) {
+              clearTimeout(tapTimer);
+              tapTimer = null;
+              onDoubleTapTwentySlot(idx);
+            } else {
+              tapTimer = setTimeout(() => {
+                tapTimer = null;
+                onClickTwentySlot(idx);
+              }, 220);
+            }
+          });
+
           slotsRow.appendChild(slotEl);
         });
       }
