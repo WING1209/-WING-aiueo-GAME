@@ -1107,6 +1107,9 @@
   <div id="log-toast" class="log-toast"></div>
 
   <!-- ① ポップ×魔法的なタイトル画面（WING-あいうえお麻雀 のみ大きく表示） -->
+  <button id="sound-toggle" onclick="event.stopPropagation(); Sound.toggleMute();" title="音のON/OFF"
+    style="position:fixed; top:8px; left:8px; z-index:9999; width:38px; height:38px; border-radius:50%; border:2px solid #fff; background:rgba(15,23,42,.75); color:#fff; font-size:1.1rem; cursor:pointer;">🔊</button>
+
   <section id="title-screen" class="screen active" onclick="goToMenu()">
     <div class="magic-title-frame">
       <div class="magic-title-main">
@@ -1413,8 +1416,147 @@
      * 1. 牌の構成（総計84個）
      * ========================================================= */
     // ★更新のたびにここの数字を上げてください（タイトル画面に表示されます）
-    const APP_VERSION = "1.4";
+    const APP_VERSION = "1.5";
     document.getElementById("app-version").textContent = "Ver " + APP_VERSION;
+
+    /* =========================================================
+     * 音：BGM（5曲ランダム）＋効果音。ファイルが無い効果音は内蔵の簡易音で代用
+     * 音声ファイルは index.html と同じ場所の audio フォルダに置く
+     * ========================================================= */
+    const AUDIO_BASE = "audio/";
+    const BGM_FILES = ["bgm1.mp3", "bgm2.mp3", "bgm3.mp3", "bgm4.mp3", "bgm5.mp3"];
+    const SE_FILES = {
+      draw: "se_draw.mp3",         // ① 牌をとった時
+      discard: "se_discard.mp3",   // ② 牌を捨てた時
+      select: "se_select.mp3",     // ③ 各種選択音
+      riichi: "se_riichi.mp3",     // ⑤ リーチ
+      win: "se_win.mp3",           // ⑥ あがり
+      victory: "se_victory.mp3"    // ⑦ 勝利確定
+    };
+    const FX_COUNT = 10;           // ④ 演出用 se_fx1.mp3 〜 se_fx10.mp3 からランダム
+
+    const Sound = {
+      muted: false, unlocked: false, ctx: null, bgm: null, bgmIdx: -1,
+      bgmVol: 0.35, seVol: 0.8, missing: new Set(), _t: null,
+      init() {
+        try { this.muted = localStorage.getItem("aiueo_muted") === "1"; } catch (e) {}
+        this.updateButton();
+      },
+      getCtx() {
+        if (!this.ctx) {
+          try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+        }
+        return this.ctx;
+      },
+      unlock() {
+        if (this.unlocked) return;
+        this.unlocked = true;
+        const c = this.getCtx();
+        if (c && c.state === "suspended") c.resume();
+        this.startBgm();
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        try { localStorage.setItem("aiueo_muted", this.muted ? "1" : "0"); } catch (e) {}
+        if (this.muted) this.stopBgm(); else { this.unlocked = true; this.startBgm(); }
+        this.updateButton();
+      },
+      updateButton() {
+        const b = document.getElementById("sound-toggle");
+        if (b) b.textContent = this.muted ? "🔇" : "🔊";
+      },
+      pickNextBgm() {
+        let n;
+        do { n = Math.floor(Math.random() * BGM_FILES.length); } while (n === this.bgmIdx && BGM_FILES.length > 1);
+        this.bgmIdx = n;
+      },
+      startBgm() {
+        if (this.muted || !this.unlocked) return;
+        if (this.bgmIdx < 0) this.pickNextBgm();
+        this.stopBgm();
+        const file = BGM_FILES[this.bgmIdx];
+        if (this.missing.has(file)) return;
+        const a = new Audio(AUDIO_BASE + file);
+        a.loop = true;
+        a.volume = this.bgmVol;
+        a.addEventListener("error", () => this.missing.add(file), { once: true });
+        a.play().catch(() => {});
+        this.bgm = a;
+      },
+      stopBgm() {
+        if (this.bgm) { try { this.bgm.pause(); } catch (e) {} this.bgm = null; }
+      },
+      playSE(key) {
+        if (this.muted) return;
+        const file = SE_FILES[key] || key;
+        if (this.missing.has(file)) { this.synth(key); return; }
+        const a = new Audio(AUDIO_BASE + file);
+        a.volume = this.seVol;
+        a.addEventListener("error", () => { this.missing.add(file); this.synth(key); }, { once: true });
+        a.play().catch(() => {});
+      },
+      playFx() {
+        const n = 1 + Math.floor(Math.random() * FX_COUNT);
+        this.playSE("se_fx" + n + ".mp3");
+      },
+      // 1ゲーム（点数計算）終了：BGM停止→あがり音→勝利音→次の曲へ変更
+      onResult(hasWin, isFinal) {
+        this.stopBgm();
+        this.pickNextBgm();
+        if (hasWin) this.playSE("win");
+        if (isFinal) setTimeout(() => this.playSE("victory"), hasWin ? 1800 : 0);
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.startBgm(), isFinal ? 6500 : 4500);
+      },
+      // ファイルが無いときの簡易効果音
+      tone(freq, start, dur, type, vol, slideTo) {
+        const c = this.getCtx();
+        if (!c) return;
+        const t0 = c.currentTime + start;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(freq, t0);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+        g.gain.setValueAtTime(vol || 0.25, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      },
+      noise(start, dur, vol) {
+        const c = this.getCtx();
+        if (!c) return;
+        const len = Math.floor(c.sampleRate * dur);
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = c.createBufferSource(), g = c.createGain();
+        src.buffer = buf;
+        g.gain.value = vol || 0.3;
+        src.connect(g); g.connect(c.destination);
+        src.start(c.currentTime + start);
+      },
+      synth(key) {
+        const name = String(key).replace(/^se_|\.mp3$/g, "");
+        if (name === "draw") { this.tone(700, 0, 0.09, "triangle", 0.25, 1100); }
+        else if (name === "discard") { this.noise(0, 0.06, 0.35); this.tone(180, 0, 0.08, "square", 0.15); }
+        else if (name === "select") { this.tone(660, 0, 0.07, "sine", 0.22); }
+        else if (name === "riichi") { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.09, 0.2, "sawtooth", 0.16)); }
+        else if (name === "win") { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, i * 0.12, 0.28, "triangle", 0.25)); }
+        else if (name === "victory") { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.16, 0.34, "square", 0.16)); }
+        else if (/^fx/.test(name)) {
+          const k = parseInt(name.slice(2), 10) || 1;
+          if (k % 3 === 0) { this.noise(0, 0.5, 0.45); this.tone(90, 0, 0.5, "sawtooth", 0.2, 40); }
+          else if (k % 3 === 1) { this.tone(1200, 0, 0.45, "sawtooth", 0.18, 150); this.noise(0, 0.15, 0.3); }
+          else { this.tone(300 + k * 40, 0, 0.5, "square", 0.15, 1400); }
+        }
+      }
+    };
+    Sound.init();
+    document.addEventListener("pointerdown", () => Sound.unlock(), { once: true });
+    // ③ ボタン・カード・手牌マスを押したときの選択音
+    document.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest(".btn, .choice-card, .hand-slot")) Sound.playSE("select");
+    }, true);
 
     const HIRAGANA_48 = [
       "あ","い","う","え","お",
@@ -1658,7 +1800,8 @@
       showToast._t = setTimeout(() => el.classList.remove("active"), ms);
     }
 
-    function triggerRandomEffect(forcedType = null) {
+    function triggerRandomEffect(forcedType = null, silent = false) {
+      if (!silent) Sound.playFx();
       const layer = document.getElementById("fx-layer");
       layer.innerHTML = "";
       layer.classList.remove("active");
@@ -2248,7 +2391,7 @@
 
       const wall = buildFullWall();
       state.players.forEach(p => {
-        const count = p.isDealer ? 11 : 9;
+        const count = p.isDealer ? 10 : 9;
         p.slots = createLeftAlignedSlots(wall.splice(0, count));
       });
       state.wall = wall;
@@ -2414,7 +2557,7 @@
       state.selectedSlotIdx = null;
 
       const cur = getCurrentTurnPlayer();
-      // 親の最初の番は配牌11枚なので、引かずに捨てるだけ
+      // 親の最初の番は配牌10枚なので、引かずに1枚捨てるだけ（以降は常に9枚→引いて10枚→捨てて9枚）
       if (cur && cur.isDealer && state.turnCountInRound === 1) {
         state.hasDrawnThisTurn = true;
       }
@@ -2787,7 +2930,7 @@
       const tile = me.slots[discardIdx];
       me.slots[discardIdx] = null;
       state.selectedSlotIdx = null;
-      triggerRandomEffect();
+      triggerRandomEffect(null, true);
       showToast(`✨ ${me.name} がリーチ宣言！`);
       if (state.menuMode === "multi" && !state.isHost) {
         // ゲストは自分で順番を進めず、ホストに捨て牌を送る
@@ -2925,6 +3068,7 @@
       document.getElementById("result-standings").innerHTML = standHtml;
 
       const isFinalGame = (payload.currentRound >= payload.totalRounds);
+      Sound.onResult(!!payload.evalData, isFinalGame && sorted.length > 0);
       const winBanner = document.getElementById("final-win-banner");
       if (isFinalGame && sorted.length > 0) {
         winBanner.style.display = "block";
@@ -3227,6 +3371,16 @@
       const me = getMyPlayer();
       const cur = getCurrentTurnPlayer();
 
+      // 効果音：捨て牌が増えた／誰かがリーチした
+      const dl = state.discards.length;
+      if (dl > (state.lastDiscardCount || 0)) Sound.playSE("discard");
+      state.lastDiscardCount = dl;
+      state.riichiSeen = state.riichiSeen || {};
+      state.players.forEach(p => {
+        if (p.riichi && !state.riichiSeen[p.id]) { state.riichiSeen[p.id] = true; Sound.playSE("riichi"); }
+        if (!p.riichi) state.riichiSeen[p.id] = false;
+      });
+
       document.getElementById("compass-round").textContent = `第${state.currentRound}/${state.totalRounds}戦`;
       document.getElementById("compass-wall").textContent = `山牌 × ${state.wall.length}`;
       document.getElementById("compass-chance").textContent =
@@ -3329,6 +3483,7 @@
 
         if (me.drawSeq && me.drawSeq !== state.seenDrawSeq) {
           state.seenDrawSeq = me.drawSeq;
+          Sound.playSE("draw");
           state.blinkIdx = me.lastDrawnIdx;
           state.blinkUntil = Date.now() + 3600;
         }
