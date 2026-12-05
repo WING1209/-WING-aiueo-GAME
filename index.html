@@ -227,7 +227,7 @@
 
     .btn-mini {
       padding: 6px 10px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       border-width: 2px;
       border-radius: 8px;
       box-shadow: 0 3px 0 var(--ink);
@@ -275,31 +275,31 @@
     }
 
     /* =========================================================
-     * 麻雀牌リアルモデル（立体厚み・面取り・象牙光沢）
+     * 麻雀牌リアルモデル（立体厚み・面取り・象牙光沢・3D浮遊感）
      * ========================================================= */
-    /* 通常の捨て牌：縦長・文字あり・厚みの立体感 */
     .tile.river {
-      width: 25px;
-      height: 34px;
-      font-size: 0.85rem;
+      width: 20px;
+      height: 27px;
+      font-size: 0.72rem;
       font-weight: 900;
       color: var(--ink);
       background: linear-gradient(155deg, var(--tile-top) 0%, var(--tile-ivory) 55%, var(--tile-side) 100%);
       border: 1.5px solid #2b2114;
       border-top-color: #ffffff;
       border-left-color: #fffdf7;
-      border-bottom: 5px solid var(--tile-bottom);
+      border-bottom: 4px solid var(--tile-bottom);
       border-right: 2px solid var(--tile-edge-dark);
-      border-radius: 5px;
+      border-radius: 4px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       box-shadow:
-        0 3px 0 #5c4b32,
-        0 6px 8px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        0 3px 0 #4a3b24,
+        0 6px 8px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
       flex-shrink: 0;
       position: relative;
+      transform: translateZ(4px);
       transition: transform 0.12s ease;
     }
 
@@ -310,23 +310,23 @@
     }
 
     /* 自分目線に対して他プレイヤーから見て正面になる向き（縦長牌用） */
-    .tile.river.face-bottom .river-char { transform: rotate(0deg); }     /* 自分: ↑ */
-    .tile.river.face-right  .river-char { transform: rotate(-90deg); }  /* 右側: ← */
-    .tile.river.face-top    .river-char { transform: rotate(180deg); }   /* 対面: ↓ */
-    .tile.river.face-left   .river-char { transform: rotate(90deg); }    /* 左側: → */
+    .tile.river.face-bottom .river-char { transform: rotate(0deg); }
+    .tile.river.face-right  .river-char { transform: rotate(-90deg); }
+    .tile.river.face-top    .river-char { transform: rotate(180deg); }
+    .tile.river.face-left   .river-char { transform: rotate(90deg); }
 
     /* リーチ宣言時に捨てた牌のみ「横向き」表示 */
     .tile.river.riichi-discard {
-      width: 34px;
-      height: 25px;
+      width: 27px;
+      height: 20px;
       border-color: #b91c1c;
       border-top-color: #fecaca;
-      border-bottom: 5px solid #991b1b;
+      border-bottom: 4px solid #991b1b;
       border-right: 2px solid #7f1d1d;
       background: linear-gradient(155deg, #fff5f5 0%, #ffe4e6 60%, #fecdd3 100%);
       box-shadow:
         0 3px 0 #7f1d1d,
-        0 0 8px rgba(255, 59, 130, 0.55),
+        0 0 8px rgba(255, 59, 130, 0.65),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
 
@@ -335,164 +335,200 @@
     .tile.river.riichi-discard.face-top    .river-char { transform: rotate(90deg); }
     .tile.river.riichi-discard.face-left   .river-char { transform: rotate(0deg); }
 
-    /* 相手プレイヤーの背面牌（厚みのある伏せ牌） */
+    /* 相手プレイヤーの背面牌（立体的な伏せ牌） */
     .opp-backs-row {
       display: flex;
-      gap: 2px;
+      gap: 1.5px;
       align-items: center;
       justify-content: center;
       flex-wrap: nowrap;
+      transform: translateZ(5px);
     }
 
     .opp-backs-col {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1.5px;
       align-items: center;
       justify-content: center;
+      transform: translateZ(5px);
     }
 
     .tile-back-h {
-      width: 13px;
-      height: 19px;
-      background:
-        linear-gradient(180deg, #3b82f6 0%, #1d4ed8 72%, #1e3a8a 100%);
+      width: 11px;
+      height: 16px;
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 65%, #1e3a8a 100%);
       border: 1px solid #0f172a;
-      border-top-color: #93c5fd;
+      border-top-color: #bfdbfe;
       border-bottom: 4px solid #091124;
-      border-radius: 3px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.45);
+      border-radius: 2.5px;
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.55);
       flex-shrink: 0;
     }
 
     .tile-back-v {
-      width: 19px;
-      height: 12px;
-      background:
-        linear-gradient(90deg, #3b82f6 0%, #1d4ed8 72%, #1e3a8a 100%);
+      width: 16px;
+      height: 10px;
+      background: linear-gradient(90deg, #60a5fa 0%, #2563eb 65%, #1e3a8a 100%);
       border: 1px solid #0f172a;
-      border-top-color: #93c5fd;
+      border-top-color: #bfdbfe;
       border-right: 4px solid #091124;
-      border-radius: 3px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.45);
+      border-radius: 2.5px;
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.55);
       flex-shrink: 0;
     }
 
     /* =========================================================
-     * ② 斜め上からの見下ろし3D麻雀卓レイアウト
+     * ② 斜め上からの見下ろし3D正方形麻雀卓レイアウト
      * ========================================================= */
     #game-screen {
       padding: 4px 6px;
-      background: radial-gradient(circle at 50% 35%, #2b3544 0%, #111827 100%);
+      background:
+        radial-gradient(circle at 50% 35%, #334155 0%, #1e293b 55%, #090d16 100%);
       overflow: hidden;
       justify-content: space-between;
+      gap: 4px;
     }
 
     .arena-main {
       flex: 1;
       display: flex;
-      align-items: stretch;
+      align-items: center;
       justify-content: center;
       gap: 6px;
       min-height: 0;
       position: relative;
+      width: 100%;
     }
 
     .table-perspective {
       flex: 1;
-      perspective: 780px;
+      height: 100%;
+      perspective: 820px;
       display: flex;
       align-items: center;
       justify-content: center;
       min-width: 0;
       min-height: 0;
-      overflow: hidden;
+      overflow: visible;
     }
 
-    /* 四角形卓（2〜4人用） */
+    /* 正方形の3D立体麻雀卓（2〜4人用） */
     .mahjong-table {
-      width: min(95%, 660px);
-      height: min(95%, 435px);
+      height: 96%;
+      max-height: 440px;
+      aspect-ratio: 1 / 1;
+      width: auto;
+      max-width: calc(100vw - 95px);
       background:
-        radial-gradient(circle at 50% 48%, rgba(74, 222, 128, 0.24), transparent 65%),
-        linear-gradient(180deg, #1b9648 0%, #116932 100%);
-      border: 10px solid #6b3410;
+        radial-gradient(circle at 50% 45%, rgba(134, 239, 172, 0.25), transparent 62%),
+        repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,0.02) 0 2px, transparent 2px 6px),
+        linear-gradient(180deg, #1ea34e 0%, #137236 65%, #0d5226 100%);
+      border: 9px solid #783a12;
       border-radius: 22px;
-      transform: rotateX(28deg);
-      transform-origin: center 55%;
+      transform: rotateX(24deg);
+      transform-style: preserve-3d;
+      transform-origin: center 52%;
       box-shadow:
-        0 20px 36px rgba(0, 0, 0, 0.65),
-        inset 0 0 0 4px #92400e,
-        inset 0 0 36px rgba(0, 0, 0, 0.5);
+        0 10px 0 #4a2107,
+        0 16px 0 #2b1203,
+        0 26px 42px rgba(0, 0, 0, 0.78),
+        inset 0 2px 0 rgba(255, 220, 175, 0.45),
+        inset 0 0 0 3px #9a4d19,
+        inset 0 0 32px rgba(0, 0, 0, 0.55);
       position: relative;
       transition: all 0.3s ease;
     }
 
+    /* 卓の立体的な側面フレーム厚み */
+    .mahjong-table::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
+      border-radius: 22px;
+      pointer-events: none;
+      box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.45);
+    }
+
     /* 五角形卓（マルチ5人時のみ） */
     .mahjong-table.pentagon-mode {
-      width: min(95%, 630px);
-      height: min(96%, 455px);
+      height: 98%;
+      max-height: 455px;
+      aspect-ratio: 1.06 / 1;
       border: none;
       border-radius: 0;
       clip-path: polygon(50% 2%, 98% 36%, 80% 97%, 20% 97%, 2% 36%);
       background:
-        radial-gradient(circle at 50% 50%, #22c55e 0%, #15803d 62%, #6b3410 64%, #451a03 100%);
-      box-shadow: none;
+        radial-gradient(circle at 50% 50%, #22c55e 0%, #15803d 62%, #783a12 64%, #451a03 100%);
+      box-shadow: 0 18px 34px rgba(0, 0, 0, 0.75);
+    }
+    .mahjong-table.pentagon-mode::after {
+      display: none;
     }
 
-    /* 卓中央のデジタル表示枠 */
+    /* 卓中央のデジタル表示枠（コンパクト化して上下の捨て牌と重ならないように調整） */
     .center-compass {
       position: absolute;
       top: 50%;
       left: 50%;
-      transform: translate(-50%, -50%);
-      width: 148px;
-      height: 98px;
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      border: 3.5px solid #38bdf8;
-      border-radius: 14px;
-      box-shadow: 0 6px 14px rgba(0,0,0,0.6), inset 0 0 12px rgba(56,189,248,0.4);
+      transform: translate(-50%, -50%) translateZ(8px);
+      width: 112px;
+      height: 76px;
+      background: linear-gradient(180deg, #1e293b 0%, #090e1a 100%);
+      border: 2.5px solid #38bdf8;
+      border-radius: 12px;
+      box-shadow:
+        0 4px 0 #0284c7,
+        0 8px 16px rgba(0, 0, 0, 0.65),
+        inset 0 0 10px rgba(56, 189, 248, 0.45);
       color: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 4px;
-      z-index: 5;
+      padding: 2px 4px;
+      z-index: 4;
     }
 
     .compass-round {
-      font-size: 0.78rem;
+      font-size: 0.64rem;
       font-weight: 900;
       color: #ffd000;
-      line-height: 1.1;
+      line-height: 1.05;
     }
 
     .compass-wall {
-      font-size: 0.88rem;
+      font-size: 0.74rem;
       font-weight: 900;
       color: #fff;
-      margin: 2px 0;
+      margin: 1px 0;
+      line-height: 1.1;
     }
 
     .compass-chance {
-      font-size: 0.64rem;
+      font-size: 0.56rem;
       font-weight: 900;
       background: linear-gradient(90deg, #ff3b82, #f97316);
-      padding: 2px 8px;
+      padding: 1.5px 6px;
       border-radius: 999px;
-      max-width: 138px;
+      max-width: 102px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      line-height: 1.15;
     }
 
     .compass-turn {
-      font-size: 0.62rem;
+      font-size: 0.56rem;
       color: #7dd3fc;
       font-weight: 800;
-      margin-top: 2px;
+      margin-top: 1px;
+      line-height: 1.05;
+      max-width: 102px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     /* 各座席（背面牌＋プレイヤー名＋捨て牌の河） */
@@ -503,12 +539,12 @@
       align-items: center;
       gap: 2px;
       z-index: 6;
-      max-width: 235px;
+      transform-style: preserve-3d;
     }
 
     .seat-zone.side-seat {
       flex-direction: row;
-      gap: 4px;
+      gap: 3px;
     }
 
     .seat-side-stack {
@@ -519,47 +555,100 @@
     }
 
     .seat-tag {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.9);
       color: #fff;
-      border: 1.5px solid rgba(255,255,255,0.35);
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
       border-radius: 999px;
-      padding: 1.5px 8px;
-      font-size: 0.66rem;
+      padding: 1px 6px;
+      font-size: 0.58rem;
       font-weight: 900;
       white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      transform: translateZ(4px);
     }
 
     .seat-tag.active-turn {
       background: #ffd000;
       color: #1e293b;
       border-color: #fff;
-      box-shadow: 0 0 10px #ffd000;
+      box-shadow: 0 0 10px #ffd000, 0 2px 4px rgba(0, 0, 0, 0.5);
     }
 
+    /* 捨て牌エリア（河）：中央コンパスに被らない幅・高さに制限 */
     .seat-river {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 3px;
-      max-width: 185px;
-      min-height: 36px;
-      background: rgba(0, 0, 0, 0.22);
-      border-radius: 6px;
-      padding: 2px 4px;
+      align-content: flex-start;
+      gap: 2px;
+      max-width: 136px;
+      min-height: 29px;
+      max-height: 60px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 5px;
+      padding: 2px 3px;
     }
 
-    /* 四角形卓の座席配置 */
-    .pos-bottom { bottom: 5px; left: 50%; transform: translateX(-50%); }
-    .pos-top    { top: 5px; left: 50%; transform: translateX(-50%); }
-    .pos-left   { top: 50%; left: 8px; transform: translateY(-50%); }
-    .pos-right  { top: 50%; right: 8px; transform: translateY(-50%); }
+    .side-seat .seat-river {
+      max-width: 72px;
+      max-height: 92px;
+    }
+
+    /* 四角形卓の座席配置（上下・左右それぞれ卓の縁ぴったりに配置） */
+    .pos-bottom { bottom: 3px; left: 50%; transform: translateX(-50%); }
+    .pos-top    { top: 3px; left: 50%; transform: translateX(-50%); }
+    .pos-left   { top: 50%; left: 3px; transform: translateY(-50%); }
+    .pos-right  { top: 50%; right: 3px; transform: translateY(-50%); }
+
+    /* 自分の座席は手牌が下にあるので名前タグを上に、河を中央側に配置 */
+    .pos-bottom .seat-side-stack {
+      flex-direction: column-reverse;
+    }
 
     /* 五角形卓（5人）の座席配置 */
-    .pos-p5-0 { bottom: 12px; left: 50%; transform: translateX(-50%); }
-    .pos-p5-1 { top: 57%; left: 9%; transform: translateY(-50%); }
-    .pos-p5-2 { top: 15%; left: 21%; }
-    .pos-p5-3 { top: 15%; right: 21%; }
-    .pos-p5-4 { top: 57%; right: 9%; transform: translateY(-50%); }
+    .pos-p5-0 { bottom: 10px; left: 50%; transform: translateX(-50%); }
+    .pos-p5-0 .seat-side-stack { flex-direction: column-reverse; }
+    .pos-p5-1 { top: 58%; left: 8%; transform: translateY(-50%); }
+    .pos-p5-2 { top: 14%; left: 19%; }
+    .pos-p5-3 { top: 14%; right: 19%; }
+    .pos-p5-4 { top: 58%; right: 8%; transform: translateY(-50%); }
+
+    /* スマホ横画面（高さが低い端末）での最適化 */
+    @media screen and (max-height: 460px) {
+      .mahjong-table {
+        height: 97%;
+        border-width: 7px;
+      }
+      .center-compass {
+        width: 96px;
+        height: 64px;
+      }
+      .compass-round { font-size: 0.56rem; }
+      .compass-wall  { font-size: 0.66rem; }
+      .compass-chance { font-size: 0.5rem; max-width: 88px; }
+      .compass-turn  { font-size: 0.5rem; max-width: 88px; }
+
+      .tile.river {
+        width: 17px;
+        height: 22px;
+        font-size: 0.64rem;
+        border-bottom-width: 3px;
+      }
+      .tile.river.riichi-discard {
+        width: 22px;
+        height: 17px;
+      }
+      .tile-back-h { width: 9px; height: 13px; border-bottom-width: 3px; }
+      .tile-back-v { width: 13px; height: 8px; border-right-width: 3px; }
+      .seat-tag { font-size: 0.52rem; padding: 0.5px 5px; }
+      .seat-river { max-width: 118px; min-height: 24px; max-height: 48px; }
+      .side-seat .seat-river { max-width: 60px; max-height: 76px; }
+      .hand-rack-area { padding: 4px 6px; }
+      .hand-slot { height: 38px; }
+      .hand-rack-header { font-size: 0.64rem; margin-bottom: 3px; }
+    }
 
     /* ③ 右端コンパクト操作パネル */
     .side-mini-controls {
@@ -573,10 +662,11 @@
 
     /* ④ 手持ちの牌20マス入れ替えエリア */
     .hand-rack-area {
-      background: rgba(15, 23, 42, 0.9);
-      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.28);
       border-radius: 12px;
-      padding: 6px 8px;
+      padding: 5px 8px;
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.45);
       z-index: 20;
     }
 
@@ -587,17 +677,17 @@
       justify-content: space-between;
       gap: 6px;
       color: #fff;
-      font-size: 0.7rem;
-      margin-bottom: 5px;
+      font-size: 0.68rem;
+      margin-bottom: 4px;
     }
 
     .left-align-warning {
       background: #dc2626;
       color: #fff;
       font-weight: 900;
-      padding: 2px 8px;
+      padding: 1.5px 8px;
       border-radius: 6px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       display: none;
     }
     .left-align-warning.active {
@@ -612,7 +702,7 @@
     }
 
     .hand-slot {
-      height: 46px;
+      height: 44px;
       border: 1.5px dashed rgba(255, 255, 255, 0.35);
       border-radius: 6px;
       background: rgba(255, 255, 255, 0.08);
@@ -637,7 +727,7 @@
       font-weight: 900;
       box-shadow:
         0 4px 0 #5c4b32,
-        0 7px 10px rgba(0, 0, 0, 0.45),
+        0 7px 10px rgba(0, 0, 0, 0.5),
         inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
       text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
     }
@@ -656,7 +746,7 @@
       position: absolute;
       bottom: 1px;
       right: 2px;
-      font-size: 0.46rem;
+      font-size: 0.45rem;
       opacity: 0.48;
       pointer-events: none;
     }
@@ -708,34 +798,34 @@
     }
 
     /* =========================================================
-     * 雷（ライトニング）＆衝撃演出
+     * ランダムエフェクト演出（雷＋6種＝全7種）＆衝撃演出
      * ========================================================= */
-    #lightning-layer {
+    #fx-layer {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 260;
       display: none;
+      overflow: hidden;
     }
 
-    #lightning-layer.active {
+    #fx-layer.active {
       display: block;
     }
 
-    .lightning-flash {
+    /* 1. 雷（ライトニング） */
+    .fx-lightning-flash {
       position: absolute;
       inset: 0;
       background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.92), rgba(250, 204, 21, 0.45) 45%, rgba(56, 189, 248, 0.15) 75%, transparent 100%);
-      animation: thunderFlash 0.55s ease-out forwards;
+      animation: thunderFlash 0.6s ease-out forwards;
     }
-
-    .lightning-svg {
+    .fx-svg {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
     }
-
     .bolt-path {
       fill: none;
       stroke: #fef08a;
@@ -745,9 +835,8 @@
       filter: drop-shadow(0 0 10px #38bdf8) drop-shadow(0 0 22px #facc15);
       stroke-dasharray: 900;
       stroke-dashoffset: 900;
-      animation: boltStrike 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: boltStrike 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-
     .bolt-core {
       fill: none;
       stroke: #ffffff;
@@ -756,20 +845,148 @@
       stroke-linejoin: round;
       stroke-dasharray: 900;
       stroke-dashoffset: 900;
-      animation: boltStrike 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: boltStrike 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-
     @keyframes thunderFlash {
       0% { opacity: 0.95; }
       25% { opacity: 0.3; }
       55% { opacity: 0.85; }
       100% { opacity: 0; }
     }
-
     @keyframes boltStrike {
       0% { stroke-dashoffset: 900; opacity: 1; }
       65% { stroke-dashoffset: 0; opacity: 1; }
       100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+
+    /* 2. 炎（フレイムバースト） */
+    .fx-fire-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 90%, rgba(239, 68, 68, 0.78), rgba(249, 115, 22, 0.45) 55%, transparent 85%);
+      animation: fadePulse 0.85s ease-out forwards;
+    }
+    .fx-flame-pillar {
+      position: absolute;
+      bottom: -20px;
+      border-radius: 50% 50% 20% 20%;
+      background: radial-gradient(circle at 50% 70%, #fef08a 0%, #f97316 45%, #dc2626 80%, transparent 100%);
+      filter: blur(4px);
+      animation: flameRise 0.85s ease-out forwards;
+    }
+    @keyframes flameRise {
+      0% { transform: translateY(40px) scale(0.7); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translateY(-220px) scale(1.3); opacity: 0; }
+    }
+
+    /* 3. 吹雪（ブリザード） */
+    .fx-ice-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(224, 242, 254, 0.65), rgba(56, 189, 248, 0.35) 60%, rgba(14, 165, 233, 0.5) 100%);
+      animation: fadePulse 0.85s ease-out forwards;
+    }
+    .fx-snowflake {
+      position: absolute;
+      color: #ffffff;
+      text-shadow: 0 0 8px #38bdf8, 0 0 14px #e0f2fe;
+      font-weight: 900;
+      animation: snowSweep 0.85s linear forwards;
+    }
+    @keyframes snowSweep {
+      0% { transform: translate(-40px, -40px) rotate(0deg) scale(0.6); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translate(180px, 240px) rotate(360deg) scale(1.2); opacity: 0; }
+    }
+
+    /* 4. 桜吹雪（サクラストーム） */
+    .fx-sakura-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 228, 230, 0.55), rgba(244, 114, 182, 0.25) 70%, transparent 100%);
+      animation: fadePulse 0.9s ease-out forwards;
+    }
+    .fx-petal {
+      position: absolute;
+      width: 18px;
+      height: 12px;
+      background: linear-gradient(135deg, #fff1f2 0%, #f472b6 100%);
+      border-radius: 14px 2px 14px 2px;
+      box-shadow: 0 0 8px rgba(244, 114, 182, 0.8);
+      animation: petalSwirl 0.9s ease-in-out forwards;
+    }
+    @keyframes petalSwirl {
+      0% { transform: translate(0, -30px) rotate(0deg); opacity: 0; }
+      25% { opacity: 1; }
+      100% { transform: translate(-140px, 260px) rotate(540deg); opacity: 0; }
+    }
+
+    /* 5. 虹色オーラ（レインボービーム） */
+    .fx-rainbow-burst {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 160vmax;
+      height: 160vmax;
+      transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 59, 130, 0.55) 0deg 15deg,
+        rgba(255, 208, 0, 0.55) 15deg 30deg,
+        rgba(74, 222, 128, 0.55) 30deg 45deg,
+        rgba(56, 189, 248, 0.55) 45deg 60deg,
+        rgba(192, 132, 252, 0.55) 60deg 75deg
+      );
+      animation: rainbowSpin 0.85s ease-out forwards;
+    }
+    @keyframes rainbowSpin {
+      0% { transform: translate(-50%, -50%) scale(0.2) rotate(0deg); opacity: 0.95; }
+      70% { opacity: 0.85; }
+      100% { transform: translate(-50%, -50%) scale(1.2) rotate(90deg); opacity: 0; }
+    }
+
+    /* 6. 流れ星・スターダスト */
+    .fx-star-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(254, 240, 138, 0.5), rgba(30, 27, 75, 0.35) 80%);
+      animation: fadePulse 0.85s ease-out forwards;
+    }
+    .fx-star {
+      position: absolute;
+      color: #fde047;
+      text-shadow: 0 0 10px #f59e0b, 0 0 20px #ffffff;
+      font-weight: 900;
+      animation: starPop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes starPop {
+      0% { transform: scale(0) rotate(0deg); opacity: 0; }
+      40% { transform: scale(1.4) rotate(140deg); opacity: 1; }
+      100% { transform: scale(0.4) rotate(280deg) translateY(60px); opacity: 0; }
+    }
+
+    /* 7. 衝撃波（ソニックウェーブ） */
+    .fx-sonic-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 8px solid #38bdf8;
+      box-shadow: 0 0 24px #38bdf8, inset 0 0 24px #a855f7;
+      transform: translate(-50%, -50%);
+      animation: sonicExpand 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes sonicExpand {
+      0% { width: 30px; height: 30px; opacity: 1; border-width: 12px; }
+      100% { width: 130vmax; height: 130vmax; opacity: 0; border-width: 2px; }
+    }
+
+    @keyframes fadePulse {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
     }
 
     .screen-shake {
@@ -838,16 +1055,8 @@
   <!-- スマホ横画面推奨バー -->
   <div id="orientation-hint">📱 スマホでは「横画面」にすると盤面と20マスが広く見やすく遊べます！</div>
 
-  <!-- 雷（ライトニング）演出レイヤー -->
-  <div id="lightning-layer">
-    <div class="lightning-flash"></div>
-    <svg class="lightning-svg" viewBox="0 0 1000 600" preserveAspectRatio="none">
-      <polyline class="bolt-path" points="230,0 310,155 255,175 360,345 305,365 415,595" />
-      <polyline class="bolt-core" points="230,0 310,155 255,175 360,345 305,365 415,595" />
-      <polyline class="bolt-path" points="740,0 660,170 725,190 610,375 670,395 575,595" />
-      <polyline class="bolt-core" points="740,0 660,170 725,190 610,375 670,395 575,595" />
-    </svg>
-  </div>
+  <!-- ランダム演出レイヤー（雷＋6種＝全7種） -->
+  <div id="fx-layer"></div>
 
   <!-- 花火キャンバス -->
   <canvas id="fireworks-canvas"></canvas>
@@ -882,7 +1091,7 @@
         <div id="mode-solo-card" class="choice-card selected" onclick="selectMenuMode('solo')">
           <div style="font-size:1.2rem; font-weight:900; color:var(--accent-pink);">１：一人であそぶ</div>
           <p style="margin:8px 0 0; font-size:0.86rem; line-height:1.5;">
-            <strong>自分＋CPU 3名（計4名）</strong>の四角形卓スコアチャレンジ！<br>
+            <strong>自分＋CPU 3名（計4名）</strong>の正方形卓スコアチャレンジ！<br>
             他の誰かが上がるまでゲームオーバーになりません。
           </p>
         </div>
@@ -891,7 +1100,7 @@
           <div style="font-size:1.2rem; font-weight:900; color:var(--accent-blue);">２：マルチ対戦</div>
           <p style="margin:8px 0 0; font-size:0.86rem; line-height:1.5;">
             ホストまたはゲストを選んで2〜5人で対戦！<br>
-            5人時は五角形卓、2〜4人時は四角形卓で自動配置。
+            5人時は五角形卓、2〜4人時は正方形卓で自動配置。
           </p>
         </div>
       </div>
@@ -932,9 +1141,9 @@
           <label style="font-weight:800;">
             参加人数（2〜5人）：
             <select id="host-max-players" onchange="updateHostMaxPlayers()">
-              <option value="2">2人（四角形卓・対面）</option>
-              <option value="3">3人（四角形卓・対面＋左）</option>
-              <option value="4" selected>4人（四角形卓・対面＋左右）</option>
+              <option value="2">2人（正方形卓・対面）</option>
+              <option value="3">3人（正方形卓・対面＋左）</option>
+              <option value="4" selected>4人（正方形卓・対面＋左右）</option>
               <option value="5">5人（五角形卓）</option>
             </select>
           </label>
@@ -1010,7 +1219,7 @@
   <!-- ③ ゲーム本編画面 -->
   <section id="game-screen" class="screen">
     <div class="arena-main">
-      <!-- 斜め上から見下ろす麻雀卓 -->
+      <!-- 斜め上から見下ろす正方形3D麻雀卓 -->
       <div class="table-perspective">
         <div id="mahjong-table" class="mahjong-table">
           <!-- 卓中央の局・山牌・チャンス表示 -->
@@ -1271,7 +1480,7 @@
     };
 
     /* =========================================================
-     * 4. 画面遷移・雷演出・ユーティリティ
+     * 4. 画面遷移・ランダム7種エフェクト演出・ユーティリティ
      * ========================================================= */
     function showScreen(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
@@ -1294,10 +1503,81 @@
       showToast._t = setTimeout(() => el.classList.remove("active"), ms);
     }
 
-    function triggerLightning() {
-      const layer = document.getElementById("lightning-layer");
+    /**
+     * 雷（ライトニング）＋新規6種類（炎・吹雪・桜吹雪・虹色オーラ・流れ星・衝撃波）＝計7種をランダム発動
+     */
+    function triggerRandomEffect(forcedType = null) {
+      const layer = document.getElementById("fx-layer");
+      layer.innerHTML = "";
       layer.classList.remove("active");
       void layer.offsetWidth;
+
+      const fxTypes = ["lightning", "fire", "blizzard", "sakura", "rainbow", "stardust", "sonic"];
+      const chosen = forcedType || fxTypes[Math.floor(Math.random() * fxTypes.length)];
+
+      if (chosen === "lightning") {
+        layer.innerHTML = `
+          <div class="fx-lightning-flash"></div>
+          <svg class="fx-svg" viewBox="0 0 1000 600" preserveAspectRatio="none">
+            <polyline class="bolt-path" points="230,0 310,155 255,175 360,345 305,365 415,595" />
+            <polyline class="bolt-core" points="230,0 310,155 255,175 360,345 305,365 415,595" />
+            <polyline class="bolt-path" points="740,0 660,170 725,190 610,375 670,395 575,595" />
+            <polyline class="bolt-core" points="740,0 660,170 725,190 610,375 670,395 575,595" />
+          </svg>
+        `;
+      } else if (chosen === "fire") {
+        let flames = `<div class="fx-fire-bg"></div>`;
+        for (let i = 0; i < 16; i++) {
+          const left = Math.random() * 94;
+          const w = 60 + Math.random() * 80;
+          const h = 140 + Math.random() * 140;
+          const delay = (Math.random() * 0.18).toFixed(2);
+          flames += `<div class="fx-flame-pillar" style="left:${left}%; width:${w}px; height:${h}px; animation-delay:${delay}s;"></div>`;
+        }
+        layer.innerHTML = flames;
+      } else if (chosen === "blizzard") {
+        let snow = `<div class="fx-ice-bg"></div>`;
+        const icons = ["❄", "❅", "❆", "✦"];
+        for (let i = 0; i < 28; i++) {
+          const top = Math.random() * 85;
+          const left = Math.random() * 92;
+          const size = 18 + Math.random() * 24;
+          const icon = icons[i % icons.length];
+          const delay = (Math.random() * 0.2).toFixed(2);
+          snow += `<div class="fx-snowflake" style="top:${top}%; left:${left}%; font-size:${size}px; animation-delay:${delay}s;">${icon}</div>`;
+        }
+        layer.innerHTML = snow;
+      } else if (chosen === "sakura") {
+        let petals = `<div class="fx-sakura-bg"></div>`;
+        for (let i = 0; i < 32; i++) {
+          const top = Math.random() * 75;
+          const left = Math.random() * 100;
+          const delay = (Math.random() * 0.25).toFixed(2);
+          petals += `<div class="fx-petal" style="top:${top}%; left:${left}%; animation-delay:${delay}s;"></div>`;
+        }
+        layer.innerHTML = petals;
+      } else if (chosen === "rainbow") {
+        layer.innerHTML = `<div class="fx-rainbow-burst"></div>`;
+      } else if (chosen === "stardust") {
+        let stars = `<div class="fx-star-bg"></div>`;
+        const icons = ["★", "✦", "✧", "✪"];
+        for (let i = 0; i < 26; i++) {
+          const top = 10 + Math.random() * 75;
+          const left = 8 + Math.random() * 84;
+          const size = 20 + Math.random() * 26;
+          const icon = icons[i % icons.length];
+          const delay = (Math.random() * 0.22).toFixed(2);
+          stars += `<div class="fx-star" style="top:${top}%; left:${left}%; font-size:${size}px; animation-delay:${delay}s;">${icon}</div>`;
+        }
+        layer.innerHTML = stars;
+      } else if (chosen === "sonic") {
+        layer.innerHTML = `
+          <div class="fx-sonic-ring" style="animation-delay:0s;"></div>
+          <div class="fx-sonic-ring" style="border-color:#ffd000; animation-delay:0.12s;"></div>
+          <div class="fx-sonic-ring" style="border-color:#ff3b82; animation-delay:0.24s;"></div>
+        `;
+      }
+
       layer.classList.add("active");
 
       const activeScreen = document.querySelector(".screen.active");
@@ -1308,9 +1588,11 @@
         setTimeout(() => activeScreen.classList.remove("screen-shake"), 450);
       }
 
-      setTimeout(() => {
+      clearTimeout(triggerRandomEffect._timer);
+      triggerRandomEffect._timer = setTimeout(() => {
         layer.classList.remove("active");
-      }, 620);
+        layer.innerHTML = "";
+      }, 920);
     }
 
     function enforceHiragana(inputEl) {
@@ -1749,7 +2031,7 @@
       state.rouletteTimer = setInterval(() => {
         const item = pool[i % pool.length];
         state.rouletteCurrent = item;
-        document.getElementById("roulette-display").textContent = `⚡ ${item}`;
+        document.getElementById("roulette-display").textContent = `✨ ${item}`;
         i++;
       }, 75);
     }
@@ -1773,8 +2055,8 @@
     function finalizeRouletteWinner(chosen) {
       clearInterval(state.rouletteTimer);
       state.chanceCategory = chosen || getRoulettePool()[0];
-      document.getElementById("roulette-display").textContent = `⚡ 決定：【${state.chanceCategory}】 ⚡`;
-      triggerLightning();
+      document.getElementById("roulette-display").textContent = `✨ 決定：【${state.chanceCategory}】 ✨`;
+      triggerRandomEffect();
 
       if (state.menuMode === "multi" && state.isHost) {
         state.connections.forEach(c => {
@@ -2146,8 +2428,8 @@
       me.slots[state.selectedSlotIdx] = null;
       state.selectedSlotIdx = null;
       closeModal("action-menu-modal");
-      triggerLightning();
-      showToast(`⚡ ${me.name} がリーチ宣言！`);
+      triggerRandomEffect();
+      showToast(`✨ ${me.name} がリーチ宣言！`);
       discardTileAndAdvance(me, tile, true);
     }
 
@@ -2412,7 +2694,7 @@
     }
 
     /* =========================================================
-     * 13. 卓レイアウト＆相手の背面牌＆各自の捨て牌の向き＆20マス描画
+     * 13. 正方形3D卓レイアウト＆相手の背面牌＆捨て牌の向き＆20マス描画
      * ========================================================= */
     function getSeatPositionClasses(totalCount) {
       if (totalCount === 5) {
@@ -2473,7 +2755,7 @@
 
           // 相手プレイヤーの背面牌（伏せ牌）
           if (!isMe) {
-            const backsCount = Math.min(14, Math.max(1, tileCount));
+            const backsCount = Math.min(12, Math.max(1, tileCount));
             const backsEl = document.createElement("div");
             backsEl.className = isSidePos ? "opp-backs-col" : "opp-backs-row";
             for (let b = 0; b < backsCount; b++) {
@@ -2677,8 +2959,8 @@
         state.turnOrder = data.turnOrder;
         state.currentTurnIdx = data.currentTurnIdx;
         clearInterval(state.rouletteTimer);
-        document.getElementById("roulette-display").textContent = `⚡ 決定：【${state.chanceCategory}】 ⚡`;
-        triggerLightning();
+        document.getElementById("roulette-display").textContent = `✨ 決定：【${state.chanceCategory}】 ✨`;
+        triggerRandomEffect();
         setTimeout(() => {
           closeModal("roulette-modal");
           renderGameBoard();
