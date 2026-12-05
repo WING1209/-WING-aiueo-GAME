@@ -1077,6 +1077,7 @@
       <div class="magic-title-main">
         <span class="magic-char m-pink">W</span><span class="magic-char m-gold">I</span><span class="magic-char m-cyan">N</span><span class="magic-char m-mint">G</span><span class="magic-char m-violet">-</span><span class="magic-char m-pink">あ</span><span class="magic-char m-gold">い</span><span class="magic-char m-cyan">う</span><span class="magic-char m-mint">え</span><span class="magic-char m-violet">お</span><span class="magic-char m-peach">麻</span><span class="magic-char m-pink">雀</span>
       </div>
+      <div id="app-version" style="text-align:center; margin-top:14px; font-weight:900; letter-spacing:.08em; color:#e2e8f0; text-shadow:0 1px 6px rgba(0,0,0,.6);"></div>
     </div>
   </section>
 
@@ -1375,6 +1376,10 @@
     /* =========================================================
      * 1. 牌の構成（総計84個）
      * ========================================================= */
+    // ★更新のたびにここの数字を上げてください（タイトル画面に表示されます）
+    const APP_VERSION = "1.0";
+    document.getElementById("app-version").textContent = "Ver " + APP_VERSION;
+
     const HIRAGANA_48 = [
       "あ","い","う","え","お",
       "か","き","く","け","こ",
@@ -2236,9 +2241,14 @@
       state.turnCountInRound++;
       state.hasDrawnThisTurn = false;
       state.selectedSlotIdx = null;
-      renderGameBoard();
 
       const cur = getCurrentTurnPlayer();
+      // 親の最初の番は配牌11枚なので、引かずに捨てるだけ
+      if (cur && cur.isDealer && state.turnCountInRound === 1) {
+        state.hasDrawnThisTurn = true;
+      }
+      renderGameBoard();
+      syncStateToGuestsIfHost();
       if (!cur) return;
 
       if (state.menuMode === "solo" && cur.isCPU) {
@@ -2315,14 +2325,12 @@
         showToast("あなたの番ではありません");
         return;
       }
-      if (state.hasDrawnThisTurn) {
-        showToast("すでに牌を引いています。1個選択して「捨てる」を押してください");
+      if (cur.isDealer && state.turnCountInRound === 1) {
+        showToast("親の最初の番は牌を引きません。不要な牌を1つ選択して「捨てる」を押してください");
         return;
       }
-
-      if (cur.isDealer && state.turnCountInRound === 1) {
-        state.hasDrawnThisTurn = true;
-        showToast("親の最初の番です。不要な牌を1つ選択して「捨てる」を押してください");
+      if (state.hasDrawnThisTurn) {
+        showToast("すでに牌を引いています。1個選択して「捨てる」を押してください");
         return;
       }
 
@@ -2358,6 +2366,10 @@
       const me = getMyPlayer();
       if (!cur || !me || cur.id !== me.id) {
         showToast("あなたの番ではありません");
+        return;
+      }
+      if (!state.hasDrawnThisTurn) {
+        showToast("先に「次へ(引く)」を押して牌を引いてください");
         return;
       }
       if (state.selectedSlotIdx === null || me.slots[state.selectedSlotIdx] === null) {
@@ -3097,6 +3109,7 @@
         turnOrder: state.turnOrder,
         currentTurnIdx: state.currentTurnIdx,
         turnCountInRound: state.turnCountInRound,
+        hasDrawnThisTurn: state.hasDrawnThisTurn,
         wall: state.wall,
         discards: state.discards,
         chanceCategory: state.chanceCategory
@@ -3136,10 +3149,12 @@
       } else if (data.type === "guest_discard") {
         const pl = state.players.find(p => p.id === guestId);
         const cur = getCurrentTurnPlayer();
-        if (pl && cur && cur.id === pl.id) {
+        if (pl && cur && cur.id === pl.id && state.hasDrawnThisTurn) {
           if (Array.isArray(data.slots)) pl.slots = data.slots;
           pl.riichi = !!data.riichi;
           discardTileAndAdvance(pl, data.tile, pl.riichi);
+        } else {
+          syncStateToGuestsIfHost(); // 無効な捨ては元の手牌に戻す
         }
       } else if (data.type === "rematch_choice") {
         const pl = state.players.find(p => p.id === guestId);
@@ -3207,6 +3222,7 @@
         state.turnOrder = data.turnOrder;
         state.currentTurnIdx = data.currentTurnIdx;
         state.turnCountInRound = data.turnCountInRound;
+        state.hasDrawnThisTurn = !!data.hasDrawnThisTurn;
         state.wall = data.wall;
         state.discards = data.discards;
         state.chanceCategory = data.chanceCategory;
