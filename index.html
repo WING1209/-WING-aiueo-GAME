@@ -1344,7 +1344,8 @@
       <div style="font-size:1rem; font-weight:800; margin-bottom:8px;">順番が決定しました！1番目は「親」です</div>
       <div id="order-banner-list" class="big-order-banner"></div>
       <div style="margin-top:18px;">
-        <button class="btn btn-pink" onclick="proceedAfterOrderModal()">次へ</button>
+        <button id="btn-order-ok" class="btn btn-pink" onclick="proceedAfterOrderModal()">次へ</button>
+        <div id="order-wait-msg" style="display:none; font-weight:800; color:#475569; margin-top:8px;"></div>
       </div>
     </div>
   </div>
@@ -1412,7 +1413,7 @@
      * 1. 牌の構成（総計84個）
      * ========================================================= */
     // ★更新のたびにここの数字を上げてください（タイトル画面に表示されます）
-    const APP_VERSION = "1.3";
+    const APP_VERSION = "1.4";
     document.getElementById("app-version").textContent = "Ver " + APP_VERSION;
 
     const HIRAGANA_48 = [
@@ -1618,6 +1619,7 @@
       blinkIdx: null, blinkUntil: 0, seenDrawSeq: 0,
       netSeq: 0, netLog: [], netPhase: "lobby", netLastEmit: null, lastSync: null,
       guestSeq: 0, guestPhase: "", resyncTimer: null,
+      orderOkIds: new Set(), rouletteOpen: false,
       badSlots: [], badBlinkUntil: 0,
       confirmedScoreTableIds: new Set(),
       rouletteTimer: null,
@@ -1971,7 +1973,7 @@
      * ========================================================= */
     const SEQ_TYPES = {
       go_name_rule: "name", open_score_check: "scorecheck", order_and_roulette_start: "order",
-      roulette_decided: "playing", round_result: "result", host_ended_match: "ended"
+      roulette_open: "roulette", roulette_decided: "playing", round_result: "result", host_ended_match: "ended"
     };
 
     // ホストが送る進行メッセージに通し番号を付けて保管（同じ一斉送信は同じ番号）
@@ -2275,10 +2277,47 @@
         return `${idx + 1}番（${idx === 0 ? "親" : "子"}）：${pl ? pl.name : id}`;
       });
       banner.innerHTML = namesOrdered.join("<br>");
+      document.getElementById("btn-order-ok").disabled = false;
+      document.getElementById("order-wait-msg").style.display = "none";
+      state.orderOkIds = new Set();
+      state.rouletteOpen = false;
       openModal("order-modal");
     }
 
     function proceedAfterOrderModal() {
+      if (state.menuMode === "solo") {
+        closeModal("order-modal");
+        openRouletteForAll();
+        return;
+      }
+      document.getElementById("btn-order-ok").disabled = true;
+      const wait = document.getElementById("order-wait-msg");
+      wait.textContent = "他のプレイヤーのOKを待っています…";
+      wait.style.display = "block";
+      if (state.isHost) {
+        state.orderOkIds.add(state.myId);
+        hostCheckAllOrderOk();
+      } else {
+        if (!guestSendSafe({ type: "order_ok" })) {
+          document.getElementById("btn-order-ok").disabled = false;
+          wait.style.display = "none";
+        }
+      }
+    }
+
+    // 接続中の全員が順番表示を確認したら、全員同時にルーレットを開始
+    function hostCheckAllOrderOk() {
+      if (state.rouletteOpen) return;
+      const active = state.players.filter(p => p.connected !== false);
+      const done = active.filter(p => state.orderOkIds.has(p.id)).length;
+      const wait = document.getElementById("order-wait-msg");
+      if (done < active.length) {
+        wait.textContent = `他のプレイヤーのOKを待っています…（${done} / ${active.length}）`;
+        return;
+      }
+      state.rouletteOpen = true;
+      const msg = { type: "roulette_open" };
+      state.connections.forEach(c => { if (c.open) c.send(msg); });
       closeModal("order-modal");
       openRouletteForAll();
     }
@@ -2327,6 +2366,8 @@
     }
 
     function finalizeRouletteWinner(chosen) {
+      if (state.menuMode === "multi" && !state.rouletteOpen) return;
+      state.rouletteOpen = false;
       clearInterval(state.rouletteTimer);
       state.chanceCategory = chosen || getRoulettePool()[0];
       document.getElementById("roulette-display").textContent = `✨ 決定：【${state.chanceCategory}】 ✨`;
@@ -3393,6 +3434,9 @@
         } else {
           syncStateToGuestsIfHost(); // 無効な捨ては元の手牌に戻す
         }
+      } else if (data.type === "order_ok") {
+        state.orderOkIds.add(guestId);
+        hostCheckAllOrderOk();
       } else if (data.type === "guest_claim") {
         const pl = state.players.find(p => p.id === guestId);
         const cur = getCurrentTurnPlayer();
@@ -3491,7 +3535,11 @@
         state.wall = Array(data.wallCount).fill("？");
         closeModal("score-table-modal");
         showOrderBannerThenRoulette();
+      } else if (data.type === "roulette_open") {
+        closeModal("order-modal");
+        openRouletteForAll();
       } else if (data.type === "roulette_decided") {
+        closeModal("order-modal");
         state.chanceCategory = data.chanceCategory;
         state.wall = data.wall;
         state.players = data.players;
