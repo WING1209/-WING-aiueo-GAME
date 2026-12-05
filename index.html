@@ -1416,7 +1416,7 @@
      * 1. 牌の構成（総計84個）
      * ========================================================= */
     // ★更新のたびにここの数字を上げてください（タイトル画面に表示されます）
-    const APP_VERSION = "1.5";
+    const APP_VERSION = "1.6";
     document.getElementById("app-version").textContent = "Ver " + APP_VERSION;
 
     /* =========================================================
@@ -1437,7 +1437,7 @@
 
     const Sound = {
       muted: false, unlocked: false, ctx: null, bgm: null, bgmIdx: -1,
-      bgmVol: 5, seVol: 0.8, missing: new Set(), _t: null,
+      bgmVol: 0.35, seVol: 0.8, missing: new Set(), _t: null,
       init() {
         try { this.muted = localStorage.getItem("aiueo_muted") === "1"; } catch (e) {}
         this.updateButton();
@@ -1449,16 +1449,16 @@
         return this.ctx;
       },
       unlock() {
-        if (this.unlocked) return;
-        this.unlocked = true;
         const c = this.getCtx();
         if (c && c.state === "suspended") c.resume();
-        this.startBgm();
+        this.unlocked = true;
+        // 再生中でなければ（スマホは最初のタップで拒否されることがある）再挑戦
+        if (!this.muted && !this.holdBgm && (!this.bgm || this.bgm.paused)) this.startBgm();
       },
       toggleMute() {
         this.muted = !this.muted;
         try { localStorage.setItem("aiueo_muted", this.muted ? "1" : "0"); } catch (e) {}
-        if (this.muted) this.stopBgm(); else { this.unlocked = true; this.startBgm(); }
+        if (this.muted) this.stopBgm(); else { this.unlocked = true; this.holdBgm = false; this.startBgm(); }
         this.updateButton();
       },
       updateButton() {
@@ -1472,16 +1472,35 @@
       },
       startBgm() {
         if (this.muted || !this.unlocked) return;
-        if (this.bgmIdx < 0) this.pickNextBgm();
         this.stopBgm();
+        // ファイルが見つからない曲は飛ばして、再生できる曲を選ぶ
+        const usable = BGM_FILES.map((f, i) => i).filter(i => !this.missing.has(BGM_FILES[i]));
+        if (usable.length === 0) {
+          if (!this._warned) {
+            this._warned = true;
+            showToast("BGMファイルが見つかりません（audio/bgm1.mp3 などを置いてください）", 5000);
+          }
+          return;
+        }
+        if (this.bgmIdx < 0 || !usable.includes(this.bgmIdx)) {
+          this.bgmIdx = usable[Math.floor(Math.random() * usable.length)];
+        }
         const file = BGM_FILES[this.bgmIdx];
-        if (this.missing.has(file)) return;
         const a = new Audio(AUDIO_BASE + file);
         a.loop = true;
         a.volume = this.bgmVol;
-        a.addEventListener("error", () => this.missing.add(file), { once: true });
-        a.play().catch(() => {});
         this.bgm = a;
+        a.addEventListener("error", () => {
+          this.missing.add(file);
+          if (this.bgm === a) { this.bgm = null; this.startBgm(); }
+        }, { once: true });
+        const p = a.play();
+        if (p && p.catch) {
+          p.catch(err => {
+            // 自動再生が拒否された場合は、次のタップで再挑戦する
+            if (err && err.name === "NotAllowedError" && this.bgm === a) this.bgm = null;
+          });
+        }
       },
       stopBgm() {
         if (this.bgm) { try { this.bgm.pause(); } catch (e) {} this.bgm = null; }
@@ -1502,11 +1521,12 @@
       // 1ゲーム（点数計算）終了：BGM停止→あがり音→勝利音→次の曲へ変更
       onResult(hasWin, isFinal) {
         this.stopBgm();
+        this.holdBgm = true;
         this.pickNextBgm();
         if (hasWin) this.playSE("win");
         if (isFinal) setTimeout(() => this.playSE("victory"), hasWin ? 1800 : 0);
         clearTimeout(this._t);
-        this._t = setTimeout(() => this.startBgm(), isFinal ? 6500 : 4500);
+        this._t = setTimeout(() => { this.holdBgm = false; this.startBgm(); }, isFinal ? 6500 : 4500);
       },
       // ファイルが無いときの簡易効果音
       tone(freq, start, dur, type, vol, slideTo) {
@@ -1552,7 +1572,7 @@
       }
     };
     Sound.init();
-    document.addEventListener("pointerdown", () => Sound.unlock(), { once: true });
+    ["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => Sound.unlock(), true));
     // ③ ボタン・カード・手牌マスを押したときの選択音
     document.addEventListener("click", (e) => {
       if (e.target.closest && e.target.closest(".btn, .choice-card, .hand-slot")) Sound.playSE("select");
