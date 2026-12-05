@@ -1412,7 +1412,7 @@
      * 1. 牌の構成（総計84個）
      * ========================================================= */
     // ★更新のたびにここの数字を上げてください（タイトル画面に表示されます）
-    const APP_VERSION = "1.2";
+    const APP_VERSION = "1.3";
     document.getElementById("app-version").textContent = "Ver " + APP_VERSION;
 
     const HIRAGANA_48 = [
@@ -2664,23 +2664,33 @@
       openModal("action-menu-modal");
     }
 
-    function actionClaimDiscard() {
-      const me = getMyPlayer();
-      const lastDiscard = state.discards.pop();
-      if (!lastDiscard || !me) return;
-      addDrawnTileToRight(me, lastDiscard.tile);
-
+    function performClaimDiscard(player) {
+      const lastDiscard = state.discards[state.discards.length - 1];
+      if (!lastDiscard || !player) return false;
+      state.discards.pop();
+      addDrawnTileToRight(player, lastDiscard.tile);
       if (state.wall.length > 0) {
-        addDrawnTileToRight(me, state.wall.shift());
+        addDrawnTileToRight(player, state.wall.shift());
       } else if (state.deckRule === "refill") {
         state.wall = buildFullWall();
-        addDrawnTileToRight(me, state.wall.shift());
+        addDrawnTileToRight(player, state.wall.shift());
       }
-
       state.hasDrawnThisTurn = true;
-      closeModal("action-menu-modal");
       renderGameBoard();
-      showToast(`「${lastDiscard.tile}」をもらいました！不要な牌を1つ選んで「捨てる」を押してください。`);
+      syncStateToGuestsIfHost();
+      return lastDiscard;
+    }
+
+    function actionClaimDiscard() {
+      const me = getMyPlayer();
+      if (!me) return;
+      closeModal("action-menu-modal");
+      if (state.menuMode === "multi" && !state.isHost) {
+        guestSendSafe({ type: "guest_claim" });
+        return;
+      }
+      const got = performClaimDiscard(me);
+      if (got) showToast(`「${got.tile}」をもらいました！不要な牌を1つ選んで「捨てる」を押してください。`);
     }
 
     async function actionClaimAndWin() {
@@ -2702,6 +2712,11 @@
         showHandError(v.bad, "もらってあがれません：");
         return;
       }
+      if (state.menuMode === "multi" && !state.isHost) {
+        guestSendSafe({ type: "guest_win", method: "claim", slots: tmp, fromId: lastDiscard.fromId });
+        showToast("あがり宣言を送信しました。結果をお待ちください…");
+        return;
+      }
       state.discards.pop();
       addDrawnTileToRight(me, lastDiscard.tile);
       finalizeWin(me, "claim", lastDiscard.fromId);
@@ -2712,6 +2727,10 @@
       if (!me) return;
       if (state.selectedSlotIdx === null || me.slots[state.selectedSlotIdx] === null) {
         showToast("リーチ宣言で捨てる牌を先に20マスから選択してください");
+        return;
+      }
+      if (!state.hasDrawnThisTurn) {
+        showToast("先に「次へ(引く)」を押して牌を引いてからリーチしてください");
         return;
       }
       const discardIdx = state.selectedSlotIdx;
@@ -2729,6 +2748,12 @@
       state.selectedSlotIdx = null;
       triggerRandomEffect();
       showToast(`✨ ${me.name} がリーチ宣言！`);
+      if (state.menuMode === "multi" && !state.isHost) {
+        // ゲストは自分で順番を進めず、ホストに捨て牌を送る
+        renderGameBoard();
+        guestSendSafe({ type: "guest_discard", tile, slots: me.slots, riichi: true, isRiichiTile: true });
+        return;
+      }
       discardTileAndAdvance(me, tile, true);
     }
 
@@ -2751,6 +2776,11 @@
         return;
       }
       if (v.offline) showToast("オンライン辞書に接続できないため、内蔵辞書にない言葉は仮に認めました", 3000);
+      if (state.menuMode === "multi" && !state.isHost) {
+        guestSendSafe({ type: "guest_win", method: "tsumo", slots: me.slots });
+        showToast("あがり宣言を送信しました。結果をお待ちください…");
+        return;
+      }
       finalizeWin(me, "tsumo", null);
     }
 
@@ -3358,10 +3388,39 @@
         const cur = getCurrentTurnPlayer();
         if (pl && cur && cur.id === pl.id && state.hasDrawnThisTurn) {
           if (Array.isArray(data.slots)) pl.slots = data.slots;
-          pl.riichi = !!data.riichi;
-          discardTileAndAdvance(pl, data.tile, pl.riichi);
+          if (data.riichi) pl.riichi = true;
+          discardTileAndAdvance(pl, data.tile, !!data.isRiichiTile);
         } else {
           syncStateToGuestsIfHost(); // 無効な捨ては元の手牌に戻す
+        }
+      } else if (data.type === "guest_claim") {
+        const pl = state.players.find(p => p.id === guestId);
+        const cur = getCurrentTurnPlayer();
+        const last = state.discards[state.discards.length - 1];
+        if (pl && cur && cur.id === pl.id && !state.hasDrawnThisTurn && last && last.fromId !== pl.id) {
+          performClaimDiscard(pl);
+        } else {
+          syncStateToGuestsIfHost();
+        }
+      } else if (data.type === "guest_win") {
+        const pl = state.players.find(p => p.id === guestId);
+        const cur = getCurrentTurnPlayer();
+        if (!pl || !cur || cur.id !== pl.id || !Array.isArray(data.slots)) {
+          syncStateToGuestsIfHost();
+          return;
+        }
+        if (data.method === "claim") {
+          const last = state.discards[state.discards.length - 1];
+          if (state.hasDrawnThisTurn || !last || last.fromId !== data.fromId || last.fromId === pl.id) {
+            syncStateToGuestsIfHost();
+            return;
+          }
+          state.discards.pop();
+          pl.slots = data.slots;
+          finalizeWin(pl, "claim", data.fromId);
+        } else {
+          pl.slots = data.slots;
+          finalizeWin(pl, "tsumo", null);
         }
       } else if (data.type === "rematch_choice") {
         const pl = state.players.find(p => p.id === guestId);
