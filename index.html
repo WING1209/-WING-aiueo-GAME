@@ -1437,7 +1437,7 @@
 
     const Sound = {
       muted: false, unlocked: false, ctx: null, bgm: null, bgmIdx: -1,
-      bgmVol: 0.35, seVol: 0.8, missing: new Set(), _t: null,
+      bgmVol: 5, seVol: 0.8, missing: new Set(), _t: null,
       init() {
         try { this.muted = localStorage.getItem("aiueo_muted") === "1"; } catch (e) {}
         this.updateButton();
