@@ -1858,6 +1858,8 @@
         });
 
         setupHostConnListeners(conn, guestId);
+        const sendAssignId = () => conn.send({ type: "assign_id", id: guestId });
+        if (conn.open) sendAssignId(); else conn.on("open", sendAssignId);
         broadcastLobbyState();
         updateHostLobbyUI();
       });
@@ -2174,7 +2176,9 @@
     function isMyTurnDealer() {
       const dealerId = state.turnOrder[0];
       if (state.menuMode === "solo") return dealerId === "p0";
-      return dealerId === state.myId;
+      if (dealerId === state.myId) return true;
+      const me = getMyPlayer();
+      return !!(me && me.isDealer);
     }
 
     function onRouletteStopClicked() {
@@ -3158,7 +3162,9 @@
     }
 
     function handleGuestReceivedMessage(data) {
-      if (data.type === "room_full") {
+      if (data.type === "assign_id") {
+        state.myId = data.id;
+      } else if (data.type === "room_full") {
         document.getElementById("guest-conn-status").textContent = "満員のため入室できませんでした。";
       } else if (data.type === "lobby_state") {
         state.maxPlayers = data.maxPlayers;
