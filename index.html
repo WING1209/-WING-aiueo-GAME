@@ -719,6 +719,22 @@
       margin-bottom: 4px;
     }
 
+    /* 区切り判定の単語チップ：OK=青 / NG=赤 / 判定中・不明=グレー */
+    .word-chip {
+      display: inline-block;
+      padding: 1px 8px;
+      margin: 1px 2px;
+      border-radius: 999px;
+      font-weight: 900;
+      border: 2px solid transparent;
+      line-height: 1.5;
+    }
+    .word-chip.ok  { background: #dbeafe; color: #1d4ed8; border-color: #2563eb; }
+    .word-chip.ng  { background: #fee2e2; color: #dc2626; border-color: #ef4444; }
+    .word-chip.unk { background: #e2e8f0; color: #475569; border-color: #94a3b8; }
+    .word-eval-label { color: #cbd5e1; font-weight: 800; margin-right: 2px; }
+    .word-eval-score { color: #a7f3d0; font-weight: 800; margin-left: 4px; }
+
     .left-align-warning {
       background: #dc2626;
       color: #fff;
@@ -1663,6 +1679,10 @@
       "国": "にほん あめりか いぎりす ふらんす どいつ いたりあ ちゅうごく かんこく いんど ぶらじる かなだ ろしあ すぺいん めきしこ えじぷと たい べとなむ ふぃりぴん おーすとらりあ ぎりしゃ とるこ すいす おらんだ ぺるー ちり きゅーば のるうぇー すうぇーでん"
     };
     const COMMON_WORDS = "あい あお あか あき あさ あし あす あせ あな あに あね あひる あめ あり いえ いか いし いす いと いぬ いね いま いも いろ うえ うし うた うま うみ うめ えき えさ えび おか おに おの おび おもち かい かお かぎ かぜ かた かど かに かみ から かわ き きく きた きって きり くつ くに くび くま くり けむり こえ こころ こども ごはん こめ さか さけ さら しお しか しま しろ すし すな せかい せき そと そら たこ たね たび たま たまご ちず ちから つえ つき つくえ つち つな つる て てがみ てら とけい とこ とり とら なし なつ なみ にく にじ にわ ぬの ね ねこ ねぎ のり のみ は はし はな はる ひ ひと ひる ふく ふね ふゆ へや ほし ほん まど まめ みち みみ みず みせ むし むね め めがね もち もり やさい やま ゆめ よる らいおん りんご るす れきし ろうそく わたし わに ありがとう おはよう こんにちは さようなら しりとり あいさつ あんこ いちば うちわ えんぴつ おかし おんがく かばん かめら きもの くすり ことば さくら しんぶん すいえい せんせい たいこ だいどころ ちきゅう つくえ でんしゃ とうきょう どうぶつ なまえ にんぎょう ぬいぐるみ ねんど のうじょう はみがき ひこうき ふうせん ぼうし まくら みかん むぎ めだま もくば やきとり ゆうびん ようふく らくがき りょこう れいぞうこ ろーる わらい";
+    /* 追加辞書：世界の国名・外来語・和製英語（ひらがな表記。小さい文字は自動で大きい文字に正規化されます） */
+    const EXTRA_COUNTRIES = "あいすらんど あいるらんど あぜるばいじゃん あふがにすたん あらぶしゅちょうこくれんぽう あるじぇりあ あるぜんちん あるばにあ あるめにあ あんごら いえめん いすらえる いらく いらん うがんだ うくらいな うずべきすたん うるぐあい えくあどる えすとにあ えちおぴあ えりとりあ えるさるばどる おーすとりあ おーすとらりあ おまーん おらんだ がーな かーぼべるで かざふすたん かたーる かなだ がぼん かめるーん がんびあ かんぼじあ ぎにあ ぎりしゃ きるぎす ぐあてまら くうぇーと くろあちあ けにあ こすたりか ことじぼわーる こもろ ころんびあ こんご さいぷらす さうじあらびあ さもあ ざんびあ しえられおね じぶち じゃまいか じょーじあ しりあ しんがぽーる じんばぶえ すいす すうぇーでん すーだん すぺいん すりらんか すりなむ すろばきあ すろべにあ せねがる せるびあ たい たいわん たじきすたん たんざにあ ちぇこ ちゃど ちゅにじあ ちり つばる つばる てぃもーる でんまーく とーご とるくめにすたん とるこ とんが ないじぇりあ なみびあ ニュージーランド にからぐあ にゅーじーらんど ねぱーる のるうぇー ばーれーん はいち ぱきすたん ばなま ばはま ぱぷあにゅーぎにあ ぱらぐあい ばんぐらでしゅ ふぃじー ふぃりぴん ふぃんらんど ぶーたん ぶらじる ぶるがりあ ふらんす ぶるきなふぁそ ぶるんじ べとなむ べねずえら べラルーシ べるぎー べりーず べるー べにん ぼつわな ぼりびあ ぽーらんど ぽるとがる ほんじゅらす まけどにあ まだがすかる まらうい まり まれーしあ みゃんまー みくろねしあ みなみあふりか みなみすーだん もーりしゃす もーりたにあ もざんびーく もなこ もるでぃぶ もるどば もろっこ もんごる ゆーごすらびあ よるだん らおす らとびあ りとあにあ りびあ りべりあ るーまにあ るくせんぶるく るわんだ れそと ればのん ろしあ かなだ あめりか いぎりす いたりあ どいつ ちゅうごく かんこく きたちょうせん いんど いんどねしあ めきしこ えじぷと きゅーば ぺるー かんぼじあ ぱらお ぼすにあ ばちかん さんまりの あんどら りひてんしゅたいん まるた";
+    const EXTRA_LOANWORDS = "ばいく ばす たくし ぷらすちっく ぱそこん すまほ けいたい てれび らじお かめら びでお ごるふ てにす さっかー やきゅう ばれー らぐびー ぼうりんぐ すきー すけーと すのーぼーど さーふぃん まらそん とれーにんぐ ぷーる じむ ほてる れすとらん かふぇ こんびに すーぱー でぱーと ぱーてぃー ぷれぜんと こんさーと ぎたー ぴあの どらむ ばいおりん らっぱ ふるーと ちぇろ ほーん ぐらす こっぷ ふぉーく ないふ すぷーん おーぶん れんじ ぽっと ふらいぱん なぷきん たおる はんかち ずぼん すかーと しゃつ ぶらうす せーたー じゃけっと こーと ぼたん ふぁすなー べると ねくたい ぼうし ぐろーぶ ぶーつ さんだる すにーかー すりっぱ ばっぐ りゅっく じーんず ぱじゃま ふぁっしょん でざいん いんてりあ かーてん かーぺっと そふぁー べっど ているー てーぶる ちぇあー しゃわー といれ きっちん ばるこにー ふろーりんぐ こんせんと すいっち らいと らんぷ ふぁん えあこん ひーたー れいぞうこ せんたくき そうじき でんち ばってりー ぱねる ろぼっと こんぴゅーたー きーぼーど まうす もにたー ぷりんたー ふぁいる ふぉるだ でーた ねっと さいと めーる めーる ぶろぐ ゆーざー ぱすわーど ろぐいん あぷり げーむ ごーる てすと ちぇっく ちけっと ぱすぽーと びざ ほーむ るーむ ふろあ えれべーたー えすかれーたー どあ ぽすと ぽけっと ぺん のーと ぺんしる えんぴつ けしごむ ふでばこ ちょーく ぼーど はさみ のり てーぷ ぱんち ほちきす くりっぷ しーる まーかー くれよん ぱれっと すけっち いらすと まんが あにめ ぽすたー ちらし かたろぐ めにゅー さーびす すたっふ まねーじゃー おーなー おーだー いべんと ふぇすてぃばる ぱれーど さーかす まじっく ほらー こめでぃー どらま えいが しねま とらぶる ちゃんす ちゃれんじ すぴーど ぱわー えねるぎー えこ りさいくる すとれす りらっくす ぱにっく ぽじてぃぶ ねがてぃぶ ぷらす まいなす ぜろ ふぁいと ふぁいたー ひーろー ひろいん ぱーとなー ふれんど ふぁみりー ぱぱ まま べびー きっず ちるどれん ぼーい がーる めん うーまん まん ふぁん らいばる ちーむ めんばー りーだー こーち さぽーと ぷろ あまちゅあ ちゃんぴおん めだる とろふぃー かっぷ さいず えすえむえる ふりー ふりーだむ はっぴー ふぁいん ぐっど ばっど くーる きゅーと ぷりてぃー ぱわふる すまーと すりむ ふぁじー そふと はーど らっきー あんらっきー すぺしゃる のーまる ふぇいばりっと ちょこれーと きゃんでぃー くっきー びすけっと けーき ぱい たると どーなつ ぷりん ぜりー あいすくりーむ しゃーべっと ぱふぇ さんどいっち はんばーがー ほっとどっぐ ぴざ ぱすた すぱげってぃ さらだ すーぷ しちゅー ぐらたん ふらい かつれつ ころっけ からあげ とんかつ えびふらい おむれつ おむらいす はやしらいす かれーらいす さんどういっち とーすと じゃむ ばたー まーがりん ちーず よーぐると みるく こーひー こーら じゅーす しゃんぱん わいん びーる かくてる うぃすきー ういすきー てぃー こうちゃ みねらるうぉーたー れもん らいむ おれんじ ぐれーぷふるーつ めろん ばなな ぱいなっぷる ぱぱいあ まんごー きうい ちぇりー べりー いちご ぶるーべりー とまと ぱぷりか ぴーまん きゅうり なす かぼちゃ ぶろっこりー あすぱらがす あぼかど おくら れたす きゃべつ はくさい ほうれんそう こまつな もやし たまねぎ にんじん じゃがいも さつまいも ごぼう だいこん かぶ ねぎ にら にんにく しょうが わさび からし こしょう しお さとう すぱいす はーぶ ばじる みんと ろーずまりー らべんだー ばら ちゅーりっぷ ひまわり こすもす あじさい さくら うめ ゆり ぱんじー すみれ たんぽぽ かーねーしょん ひやしんす ふぁいなる ぷれみあ ぶらんど ろご まーく しんぼる ましん えんじん もーたー ぶれーき はんどる たいや ぱんく がそりん でんしゃ ひこうき ひこーき へりこぷたー ろけっと うちゅう さてらいと すてーしょん ほーむぺーじ とらっく ばん じてんしゃ ばいく すくーたー ぼーと よっと ふぇりー ふね てぃっしゅ ぱんふれっと れしーと さいん ぱすた ばーげん せーる くーぽん ぽいんと かーど きゃっしゅ ろーん ぼーなす ざんぎょう ふぉーまる かじゅある かじゅある かじゅある ふれっくす ふりーまーけっと のーとぱそこん ぱーとたいむ あるばいと りーまん おーえる おーえる ふりーたー にーと みす みせす みすたー まいほーむ まいかー まいぺーす まんしょん あぱーと はいつ こーぽ ばーじょん ばりあふりー ばんど ばっくみらー ぼでぃー ぼでぃーがーど ぼたん ごーるいん ごーるでん ごーるでんうぃーく ごーるでんういーく こんくりーと あすふぁると ぷらざ ろびー ぽーち がれーじ がーでん ふぇんす ぺんきー さっし てらす べらんだ らいんおん ぴんく ぶるー ぐりーん れっど いえろー ぱーぷる ぶらうん ぐれー ぶらっく ほわいと しるばー ごーるど おれんじ べーじゅ かーきー ねいびー あいぼりー まろん くりーむ えめらるど さふぁいあ るびー だいやもんど ぱーる くりすたる ぷらちな じゃずぶる ふぉんと ぴーえす まいく すぴーかー いやほん へっどほん いやふぉん ぷろぐらむ ぷろじぇくと すけじゅーる めもりー めもり ふぁいる ぱたーん ぶーむ ぶーむ とれんど ぼりゅーむ ぱーせんと ぱーせんたーじ ぐらむ きろ めーとる せんち みり りっとる がろん ぽんど おんす まいる やーど ふぃーと いんち ふぇーあ ふぇあ ふぇありー ふぁんたじー めるへん ふぉーくろあ ふぉとぐらふ ふぉと ふぃるむ ふらっしゅ れんず ずーむ ぴんと ぴんぼけ ふぁいんだー ふぁいんぷれー すこあ すこあぼーど とっぷ とっぷばった あうと せーふ ぱんち きっく すとらいく ぼーる ばっと ぐろーぶ ばんと ほーむらん ふぉあぼーる でっどぼーる しーと すたんど すたじあむ すたんぷ すたんぷらりー すてっぷ すたーと ごーる ふぃにっしゅ ぜっけん ぜっこうちょう";
+
     const DICT_BY_CATEGORY = {};
     const DICT_SET = new Set();
     (function buildDictionary() {
@@ -1672,26 +1692,141 @@
         DICT_BY_CATEGORY[cat].forEach(w => DICT_SET.add(w));
       });
       COMMON_WORDS.split(" ").filter(Boolean).forEach(w => DICT_SET.add(normalizeWord(w)));
+      // 国名は「国」カテゴリーにも登録（チャンス判定対象）
+      const hiraOnly = /^[ぁ-ゖー]+$/;
+      EXTRA_COUNTRIES.split(" ").filter(w => w && hiraOnly.test(w)).forEach(w => {
+        const n = normalizeWord(w);
+        DICT_BY_CATEGORY["国"].add(n);
+        DICT_SET.add(n);
+      });
+      EXTRA_LOANWORDS.split(" ").filter(w => w && hiraOnly.test(w)).forEach(w => DICT_SET.add(normalizeWord(w)));
     })();
+
+    /* =========================================================
+     * 多段階の単語判定
+     *  1) 内蔵辞書（ひらがな/外来語/国名）
+     *  2) ひらがな→カタカナ変換＋小さい文字(ゃ・っ・ぇ等)の復元をした
+     *     複数の表記候補を、ja.wiktionary と ja.wikipedia で一括照会
+     *     - Wiktionary：ひらがな／カタカナどちらの表記でも見出しがあればOK
+     *     - Wikipedia：カタカナ表記の記事（国名・外来語・和製英語・固有名詞）
+     *                   またはひらがな表記からのリダイレクトがあればOK
+     * ========================================================= */
+    function hiraToKata(str) {
+      return [...str].map(ch => {
+        const c = ch.charCodeAt(0);
+        return (c >= 0x3041 && c <= 0x3096) ? String.fromCharCode(c + 0x60) : ch;
+      }).join("");
+    }
+
+    // タイルには小さい文字がないため、「ちやいろ」→「ちゃいろ」のように表記ゆれ候補を作る
+    function buildKanaVariants(word, limit = 12) {
+      const YOON_PREV = new Set([..."きしちにひみりぎじぢびぴてでふ"]);
+      const SMALL_VOWEL_PREV = new Set([..."うふてでしちじつすずくぐいひびぴ"]);
+      const chars = [...word];
+      const opts = chars.map((ch, i) => {
+        const prev = chars[i - 1];
+        const o = [ch];
+        if (i > 0) {
+          if ((ch === "や" || ch === "ゆ" || ch === "よ") && YOON_PREV.has(prev)) o.push({ や: "ゃ", ゆ: "ゅ", よ: "ょ" }[ch]);
+          if ("あいうえお".includes(ch) && SMALL_VOWEL_PREV.has(prev)) o.push({ あ: "ぁ", い: "ぃ", う: "ぅ", え: "ぇ", お: "ぉ" }[ch]);
+          if (ch === "つ" && i < chars.length - 1) o.push("っ");
+        }
+        return o;
+      });
+      let results = [""];
+      for (const o of opts) {
+        const next = [];
+        for (const r of results) for (const c of o) { next.push(r + c); if (next.length >= 400) break; }
+        results = next;
+      }
+      // 小さい文字を使わない元の形を最優先に、候補数を制限
+      results.sort((a, b) => (a === word ? -1 : b === word ? 1 : 0));
+      return results.slice(0, limit);
+    }
+
+    async function fetchWikiTitles(host, titles, useRedirects) {
+      // 戻り値：{ exists:{title:true}, redirectFrom:{from:to}, ok:boolean }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const url = "https://" + host + "/w/api.php?action=query&format=json&origin=*" +
+          (useRedirects ? "&redirects=1" : "") +
+          "&titles=" + encodeURIComponent(titles.join("|"));
+        const res = await fetch(url, { signal: ctrl.signal });
+        const json = await res.json();
+        const q = (json && json.query) || {};
+        const exists = {};
+        Object.values(q.pages || {}).forEach(pg => { if (!("missing" in pg) && !("invalid" in pg)) exists[pg.title] = true; });
+        const redirectFrom = {};
+        (q.normalized || []).forEach(n => { redirectFrom[n.from] = n.to; });
+        (q.redirects || []).forEach(r => {
+          // 正規化→リダイレクトの順にたどれるよう連結
+          Object.keys(redirectFrom).forEach(k => { if (redirectFrom[k] === r.from) redirectFrom[k] = r.to; });
+          redirectFrom[r.from] = r.to;
+        });
+        return { ok: true, exists, redirectFrom };
+      } catch (e) {
+        return { ok: false, exists: {}, redirectFrom: {} };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     const onlineWordCache = new Map();
     async function lookupWordOnline(word) {
       if (onlineWordCache.has(word)) return onlineWordCache.get(word);
-      let result = null; // true=実在 / false=なし / null=通信不可
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 4000);
-        const url = "https://ja.wiktionary.org/w/api.php?action=query&format=json&origin=*&titles=" + encodeURIComponent(word);
-        const res = await fetch(url, { signal: ctrl.signal });
-        clearTimeout(timer);
-        const json = await res.json();
-        const pages = json && json.query && json.query.pages ? Object.values(json.query.pages) : [];
-        result = pages.length > 0 && !("missing" in pages[0]);
-      } catch (e) {
-        result = null;
+      const hiraList = buildKanaVariants(word);
+      const kataList = [...new Set(hiraList.map(hiraToKata))];
+      const isKataAllowed = [...word].length >= 2;   // 1文字のカタカナ記事は誤判定が多いので対象外
+
+      const wiktTitles = [...new Set([...hiraList, ...kataList])];
+      const wikiTitles = isKataAllowed ? [...new Set([...kataList, ...hiraList])] : [];
+
+      const [wikt, wiki] = await Promise.all([
+        fetchWikiTitles("ja.wiktionary.org", wiktTitles, false),
+        wikiTitles.length ? fetchWikiTitles("ja.wikipedia.org", wikiTitles, true) : Promise.resolve({ ok: true, exists: {}, redirectFrom: {} })
+      ]);
+
+      let hit = false;
+      if (wikt.ok) hit = wiktTitles.some(t => wikt.exists[t]);
+      if (!hit && wiki.ok) {
+        hit = kataList.some(t => wiki.exists[wiki.redirectFrom[t] || t]) ||
+              hiraList.some(t => wiki.redirectFrom[t] && wiki.exists[wiki.redirectFrom[t]]);
       }
+      let result;
+      if (hit) result = true;
+      else if (wikt.ok && wiki.ok) result = false;
+      else result = null; // 通信できなかった（不明）
       if (result !== null) onlineWordCache.set(word, result);
       return result;
+    }
+
+    // 1語の判定：true=OK / false=NG / null=不明（通信不可）
+    async function judgeWord(norm) {
+      if (!norm || norm[0] === "ー") return false;
+      if (DICT_SET.has(norm)) return true;
+      return await lookupWordOnline(norm);
+    }
+
+    // ---- 手牌の「区切り判定」をリアルタイムで青/赤表示するための同期ステータス ----
+    const liveWordStatus = new Map();   // norm -> true / false / null
+    const liveWordPending = new Set();
+    function getWordStatusSync(norm) {
+      if (!norm || norm[0] === "ー") return false;
+      if (DICT_SET.has(norm)) return true;
+      if (liveWordStatus.has(norm)) return liveWordStatus.get(norm);
+      if (onlineWordCache.has(norm)) return onlineWordCache.get(norm);
+      if (!liveWordPending.has(norm)) {
+        liveWordPending.add(norm);
+        setTimeout(async () => {
+          const r = await judgeWord(norm);
+          liveWordPending.delete(norm);
+          liveWordStatus.set(norm, r);
+          if (r === null) setTimeout(() => liveWordStatus.delete(norm), 15000); // 通信不可は15秒後に再試行
+          if (typeof refreshWordEvalPreview === "function") refreshWordEvalPreview();
+        }, 250);
+      }
+      return undefined; // 判定中
     }
 
     function extractWordGroups(slots) {
@@ -1715,14 +1850,43 @@
       let offline = false;
       const results = await Promise.all(groups.map(async g => {
         const norm = normalizeWord(g.word);
-        if (norm[0] === "ー") return false;
-        if (DICT_SET.has(norm)) return true;
-        const online = await lookupWordOnline(norm);
-        if (online === null) { offline = true; return true; }
-        return online;
+        const r = await judgeWord(norm);
+        if (r === null) { offline = true; return true; }
+        return r;
       }));
       const bad = groups.filter((g, i) => !results[i]);
       return { ok: bad.length === 0, bad, offline };
+    }
+
+    // 右側の「区切り判定」表示：OKな単語は青、NGは赤、判定中/不明はグレー
+    function refreshWordEvalPreview() {
+      const evalEl = document.getElementById("word-eval-preview");
+      if (!evalEl) return;
+      if (Date.now() < state.badBlinkUntil) return; // エラーメッセージ表示中は上書きしない
+      const me = getMyPlayer();
+      if (!me) return;
+      const ev = evaluateWinningSlots(me);
+      evalEl.style.color = "";
+      evalEl.textContent = "";
+      if (!ev.words.length) {
+        evalEl.textContent = "タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り";
+        return;
+      }
+      const label = document.createElement("span");
+      label.className = "word-eval-label";
+      label.textContent = "区切り判定：";
+      evalEl.appendChild(label);
+      ev.words.forEach(w => {
+        const st = getWordStatusSync(normalizeWord(w));
+        const chip = document.createElement("span");
+        chip.className = "word-chip " + (st === true ? "ok" : st === false ? "ng" : "unk");
+        chip.textContent = w + (st === true ? " ✓" : st === false ? " ✗" : st === null ? " ?" : " …");
+        evalEl.appendChild(chip);
+      });
+      const sc = document.createElement("span");
+      sc.className = "word-eval-score";
+      sc.textContent = `｜ 仮得点：${ev.totalPoints}点` + (ev.chanceHit ? "（チャンス2倍中！）" : "");
+      evalEl.appendChild(sc);
     }
 
     function showHandError(bad, prefix) {
@@ -1737,8 +1901,10 @@
       clearTimeout(showHandError._t);
       showHandError._t = setTimeout(() => {
         state.badSlots = [];
+        state.badBlinkUntil = 0;
         renderGameBoard();
         if (evalEl) evalEl.style.color = "";
+        refreshWordEvalPreview();
       }, 3700);
     }
 
@@ -3492,14 +3658,7 @@
         const isLeftEmpty = (me.slots[0] === null && tileCount > 0);
         warnEl.classList.toggle("active", isLeftEmpty);
 
-        const ev = evaluateWinningSlots(me);
-        if (ev.words.length > 0) {
-          evalEl.textContent =
-            `区切り判定：[${ev.words.join(" / ")}] ｜ 仮得点：${ev.totalPoints}点` +
-            (ev.chanceHit ? "（チャンス2倍中！）" : "");
-        } else {
-          evalEl.textContent = "タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り";
-        }
+        refreshWordEvalPreview();
 
         if (me.drawSeq && me.drawSeq !== state.seenDrawSeq) {
           state.seenDrawSeq = me.drawSeq;
