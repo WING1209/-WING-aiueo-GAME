@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>WING-あいうえお麻雀-</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    // unpkg が読み込めない環境（回線・拡張機能・一時障害）向けのバックアップCDN
+    if (typeof Peer === "undefined") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+    }
+    if (typeof Peer === "undefined") {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"><\/script>');
+    }
+  </script>
   <style>
     :root {
       --bg-pop: #fff8e7;
@@ -1418,7 +1427,7 @@
       <h2 style="margin-top:0;">得点表＆特殊役ルール</h2>
       <p style="font-size:0.86rem; margin-top:0;">
         手持ちの20マスに10個の牌を左詰めで並べ、<strong>空白マスを空けて言葉の区切り</strong>を作るとあがり（1文字でもOK）！
-        チャンスカテゴリー該当語が含まれると<strong>得点2倍</strong>！
+        チャンスルーレットで選ばれた<strong>言葉</strong>を含む単語であがると<strong>得点2倍</strong>！
       </p>
       <table class="score-table">
         <thead>
@@ -1512,7 +1521,7 @@
     <div class="modal-box" style="text-align:center;">
       <h2 style="margin-top:0;">チャンスルーレット！</h2>
       <p style="font-size:0.86rem; color:#475569;">
-        該当する言葉で上がると<strong>得点2倍</strong>！親だけがSTOPボタンを押せます。
+        ルーレットで止まった<strong>言葉</strong>を含む単語であがると<strong>得点2倍</strong>！親だけがSTOPボタンを押せます。
       </p>
       <div id="roulette-display" style="font-size:2.1rem; font-weight:900; color:var(--accent-pink); background:#fff8e7; border:3px solid var(--ink); border-radius:16px; padding:18px; margin:14px 0;">
         抽選中...
@@ -1797,8 +1806,7 @@
     /* =========================================================
      * 2. チャンスカテゴリー＆サンプル語彙
      * ========================================================= */
-    const BASE_CHANCE_CATEGORIES = ["動物", "虫", "食べ物", "色", "自然", "国"];
-    const CHANCE_EXAMPLES = {
+        const CHANCE_EXAMPLES = {
       "動物": ["いぬ","ねこ","うさぎ","きつね","たぬき","くま","さる","とり","うま","うし","ぶた","ひつじ","ぞう","きりん","らいおん","とら","かめ","わに","いるか","くじら","ぱんだ","こあら","りす","ねずみ","しか","いのしし","とかげ"],
       "虫": ["あり","はち","ちょう","せみ","かぶとむし","くわがた","ばった","とんぼ","かまきり","てんとうむし","だんごむし","かたつむり","みみず","くも","ほたる","みのむし","あめんぼ","げんごろう"],
       "食べ物": ["こめ","さけ","ます","くき","はな","わかめ","しょうゆ","からす","りんご","みかん","ばなな","いちご","すいか","もも","なし","かき","くり","いも","さかな","にく","たまご","ぱん","もち","うめ","そば","うどん","らーめん","かれー","すし","てんぷら","だんご","あめ","ちゃ","みず"],
@@ -1839,6 +1847,33 @@
       });
       EXTRA_LOANWORDS.split(" ").filter(w => w && hiraOnly.test(w)).forEach(w => DICT_SET.add(normalizeWord(w)));
     })();
+
+    /* =========================================================
+     * チャンスルーレット用の単語リスト（固定カテゴリーなし・完全ランダム）
+     *  辞書内のひらがな語から、2〜4文字の言葉だけを候補にします。
+     *  文字数の範囲は下の2つの数字で調整できます。
+     * ========================================================= */
+    const ROULETTE_WORD_MIN_LEN = 2;
+    const ROULETTE_WORD_MAX_LEN = 4;
+    const ROULETTE_WORDS = (function buildRouletteWords() {
+      const hira = /^[ぁ-ゖ][ぁ-ゖー]*$/;
+      const all = [
+        ...Object.values(CHANCE_EXAMPLES).flat(),
+        ...Object.values(EXTRA_CATEGORY_WORDS).join(" ").split(" "),
+        ...COMMON_WORDS.split(" "),
+        ...EXTRA_COUNTRIES.split(" "),
+        ...EXTRA_LOANWORDS.split(" ")
+      ];
+      const set = new Set();
+      all.forEach(w => {
+        if (w && hira.test(w) && w.length >= ROULETTE_WORD_MIN_LEN && w.length <= ROULETTE_WORD_MAX_LEN) set.add(w);
+      });
+      return [...set];
+    })();
+
+    function pickRandomChanceWord() {
+      return ROULETTE_WORDS[Math.floor(Math.random() * ROULETTE_WORDS.length)];
+    }
 
     /* =========================================================
      * 多段階の単語判定
@@ -2326,6 +2361,45 @@
       document.getElementById("guest-join-box").style.display = "block";
     }
 
+    // ---- 接続設定：STUN に加えて TURN（中継）サーバーも指定 ----
+    // スマホ回線・学校/会社Wi-Fi・一部の家庭用ルーターなどでは直接つなげないため、
+    // TURN 中継がないと「接続にならない」原因になります。
+    const PEER_ID_PREFIX = "wing-aiueo-mahjong-";
+    const PEER_OPTIONS = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun.cloudflare.com:3478" },
+          { urls: "turn:eu-0.turn.peerjs.com:3478", username: "peerjs", credential: "peerjsp" },
+          { urls: "turn:us-0.turn.peerjs.com:3478", username: "peerjs", credential: "peerjsp" },
+          { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+          { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+          { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+        ],
+        sdpSemantics: "unified-plan"
+      }
+    };
+    const PEER_OPEN_TIMEOUT_MS = 12000;   // 通信サーバーへの登録待ち
+    const GUEST_CONNECT_TIMEOUT_MS = 20000; // ホストとの接続待ち
+
+    function peerErrorText(err) {
+      const t = err && err.type;
+      const map = {
+        "peer-unavailable": "そのルーム番号の部屋が見つかりません。番号とホストの画面を確認してください。",
+        "network": "ネットワークに接続できません。回線を確認してください。",
+        "server-error": "通信サーバーに接続できません。少し待って再度お試しください。",
+        "socket-error": "通信サーバーとの接続でエラーが起きました。",
+        "socket-closed": "通信サーバーとの接続が閉じられました。",
+        "browser-incompatible": "このブラウザは対戦通信に対応していません。",
+        "webrtc": "通信方式（WebRTC）でエラーが起きました。",
+        "unavailable-id": "ルーム番号が重複しました。",
+        "ssl-unavailable": "安全な接続（https）が必要です。"
+      };
+      return (map[t] || "通信エラー") + (t ? `（${t}）` : "");
+    }
+
     function initHostLobby() {
       document.getElementById("guest-join-box").style.display = "none";
       document.getElementById("host-lobby-box").style.display = "block";
@@ -2334,68 +2408,116 @@
       state.connections = [];
       state.netSeq = 0; state.netLog = []; state.netPhase = "lobby"; state.netLastEmit = null; state.lastSync = null;
 
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-      state.roomCode = code;
-      document.getElementById("host-room-code").textContent = code;
-
-      if (state.peer) {
-        try { state.peer.destroy(); } catch (e) {}
-      }
-
-      const peerId = `wing-aiueo-mahjong-${code}`;
-      state.peer = new Peer(peerId);
-
       state.players = [
         { id: "host", name: "ほすと", isCPU: false, score: 0, slots: Array(20).fill(null), riichi: false, isDealer: false, confirmedName: false, connected: true, rematchChoice: null }
       ];
+      startHostPeer(0);
+    }
 
-      state.peer.on("open", () => {
+    // ホストの通信サーバー登録。ルーム番号が重複したり、サーバーに繋がらない場合は自動でやり直す
+    function startHostPeer(attempt) {
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      state.roomCode = code;
+      document.getElementById("host-room-code").textContent = "----";
+      document.getElementById("host-conn-status").textContent = "通信サーバーに接続中…";
+
+      clearTimeout(state.peerOpenTimer);
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+      }
+      let peer;
+      try {
+        peer = new Peer(PEER_ID_PREFIX + code, PEER_OPTIONS);
+      } catch (e) {
+        document.getElementById("host-conn-status").textContent = "通信の初期化に失敗しました。ページを再読み込みしてください。";
+        return;
+      }
+      state.peer = peer;
+
+      state.peerOpenTimer = setTimeout(() => {
+        if (state.peer !== peer || peer.open) return;
+        if (attempt < 2) {
+          startHostPeer(attempt + 1);
+        } else {
+          document.getElementById("host-conn-status").textContent = "通信サーバーに接続できません。回線を確認して、メニューからやり直してください。";
+          showToast("通信サーバーに接続できません", 4000);
+        }
+      }, PEER_OPEN_TIMEOUT_MS);
+
+      peer.on("open", () => {
+        if (state.peer !== peer) return;
+        clearTimeout(state.peerOpenTimer);
+        document.getElementById("host-room-code").textContent = code;
         updateHostLobbyUI();
       });
 
-      state.peer.on("connection", (conn) => {
-        conn.on("open", () => {
-          if (state.netPhase !== "lobby" && state.netPhase !== "name") {
-            conn.send({ type: "game_in_progress" });
-            setTimeout(() => conn.close(), 300);
-            return;
+      // 通信サーバーとの接続が一時的に切れても、既存の対戦接続を保ったまま再接続する
+      peer.on("disconnected", () => {
+        if (state.peer !== peer || peer.destroyed) return;
+        setTimeout(() => {
+          if (state.peer === peer && !peer.destroyed && peer.disconnected) {
+            try { peer.reconnect(); } catch (e) {}
           }
-          const connectedCount = state.players.filter(p => p.connected).length;
-          if (connectedCount >= state.maxPlayers) {
-            conn.send({ type: "room_full" });
-            setTimeout(() => conn.close(), 300);
-            return;
-          }
-          const guestId = `guest_${conn.peer}_${Math.floor(Math.random() * 1000)}`;
-          conn._guestId = guestId;
-          setupHostConnSend(conn);
-          state.connections.push(conn);
-
-          state.players.push({
-            id: guestId,
-            name: `げすと${state.players.length}`,
-            isCPU: false,
-            score: 0,
-            slots: Array(20).fill(null),
-            riichi: false,
-            isDealer: false,
-            confirmedName: false,
-            connected: true,
-            rematchChoice: null,
-            acked: null
-          });
-
-          setupHostConnListeners(conn, guestId);
-          conn.send({ type: "assign_id", id: guestId });
-          broadcastLobbyState();
-          updateHostLobbyUI();
-          // 名前入力画面の途中参加者にも画面遷移を届ける
-          if (state.netPhase === "name") hostReplayMissed(conn, 0);
-        });
+        }, 1000);
       });
 
-      state.peer.on("error", (err) => {
-        showToast("通信エラー：" + err.type);
+      peer.on("connection", (conn) => {
+        if (state.peer !== peer) return;
+        handleHostIncomingConn(conn);
+      });
+
+      peer.on("error", (err) => {
+        if (state.peer !== peer) return;
+        if (err && err.type === "unavailable-id" && attempt < 6) {
+          startHostPeer(attempt + 1); // 別のルーム番号で取り直す
+          return;
+        }
+        showToast(peerErrorText(err), 4500);
+        if (!peer.open) document.getElementById("host-conn-status").textContent = peerErrorText(err);
+      });
+    }
+
+    function handleHostIncomingConn(conn) {
+      conn.on("open", () => {
+        if (state.netPhase !== "lobby" && state.netPhase !== "name") {
+          conn.send({ type: "game_in_progress" });
+          setTimeout(() => conn.close(), 300);
+          return;
+        }
+        const connectedCount = state.players.filter(p => p.connected).length;
+        if (connectedCount >= state.maxPlayers) {
+          conn.send({ type: "room_full" });
+          setTimeout(() => conn.close(), 300);
+          return;
+        }
+        const guestId = `guest_${conn.peer}_${Math.floor(Math.random() * 1000)}`;
+        conn._guestId = guestId;
+        setupHostConnSend(conn);
+        state.connections.push(conn);
+
+        state.players.push({
+          id: guestId,
+          name: `げすと${state.players.length}`,
+          isCPU: false,
+          score: 0,
+          slots: Array(20).fill(null),
+          riichi: false,
+          isDealer: false,
+          confirmedName: false,
+          connected: true,
+          rematchChoice: null,
+          acked: null
+        });
+
+        setupHostConnListeners(conn, guestId);
+        conn.send({ type: "assign_id", id: guestId });
+        broadcastLobbyState();
+        updateHostLobbyUI();
+        // 名前入力画面の途中参加者にも画面遷移を届ける
+        if (state.netPhase === "name") hostReplayMissed(conn, 0);
+      });
+      conn.on("error", (err) => {
+        console.warn("host conn error", err);
       });
     }
 
@@ -2519,20 +2641,56 @@
       }
       state.isHost = false;
       state.roomCode = code;
-      document.getElementById("guest-conn-status").textContent = "ホストに接続中…";
+      startGuestConnect(code, 0);
+    }
 
+    // ゲストの接続処理。時間内に繋がらなければ自動で最大3回までやり直す
+    function startGuestConnect(code, attempt) {
+      const statusEl = document.getElementById("guest-conn-status");
+      statusEl.textContent = attempt === 0 ? "ホストに接続中…" : `ホストに接続中…（再試行 ${attempt}/2）`;
+
+      clearTimeout(state.guestConnTimer);
+      stopResyncTimer();
       if (state.peer) {
         try { state.peer.destroy(); } catch (e) {}
       }
-      state.peer = new Peer();
-      state.peer.on("open", () => {
-        const conn = state.peer.connect(`wing-aiueo-mahjong-${code}`);
+      state.hostConn = null;
+
+      let peer;
+      try {
+        peer = new Peer(PEER_OPTIONS);
+      } catch (e) {
+        statusEl.textContent = "通信の初期化に失敗しました。ページを再読み込みしてください。";
+        return;
+      }
+      state.peer = peer;
+      let established = false;
+
+      const retryOrGiveUp = (reason) => {
+        if (state.peer !== peer || established) return;
+        clearTimeout(state.guestConnTimer);
+        if (attempt < 2) {
+          startGuestConnect(code, attempt + 1);
+        } else {
+          statusEl.textContent = reason || "接続できませんでした。ルーム番号・回線を確認してもう一度お試しください。";
+          showToast(statusEl.textContent, 5000);
+        }
+      };
+
+      state.guestConnTimer = setTimeout(() => retryOrGiveUp("接続がタイムアウトしました。ホストの画面にルーム番号が表示されているか確認してください。"), GUEST_CONNECT_TIMEOUT_MS);
+
+      peer.on("open", () => {
+        if (state.peer !== peer) return;
+        const conn = peer.connect(PEER_ID_PREFIX + code, { reliable: true, serialization: "json" });
         state.hostConn = conn;
 
         state.guestSeq = 0;
         state.guestPhase = "";
         conn.on("open", () => {
-          document.getElementById("guest-conn-status").textContent = "ホストに接続しました！待機中…";
+          if (state.peer !== peer) return;
+          established = true;
+          clearTimeout(state.guestConnTimer);
+          statusEl.textContent = "ホストに接続しました！待機中…";
           conn.send({ type: "resync", lastSeq: 0 });
           stopResyncTimer();
           // 3秒ごとに「どこまで受け取ったか」を伝え、取りこぼしがあればホストが再送
@@ -2548,14 +2706,30 @@
         });
 
         conn.on("close", () => {
+          if (state.peer !== peer) return;
           stopResyncTimer();
-          document.getElementById("guest-conn-status").textContent = "接続が切れました。";
+          if (!established) return; // 接続前の失敗は再試行側で処理
+          statusEl.textContent = "接続が切れました。";
           showToast("ホストとの接続が切れました。メニューからやり直してください。", 5000);
+        });
+
+        conn.on("error", (err) => {
+          if (state.peer !== peer) return;
+          console.warn("guest conn error", err);
+          retryOrGiveUp(peerErrorText(err));
         });
       });
 
-      state.peer.on("error", (err) => {
-        document.getElementById("guest-conn-status").textContent = "接続失敗：" + err.type;
+      peer.on("error", (err) => {
+        if (state.peer !== peer) return;
+        if (err && err.type === "peer-unavailable") {
+          // ルームが存在しない：再試行しても変わらないのですぐ案内
+          clearTimeout(state.guestConnTimer);
+          statusEl.textContent = peerErrorText(err);
+          showToast(statusEl.textContent, 5000);
+          return;
+        }
+        retryOrGiveUp("接続失敗：" + peerErrorText(err));
       });
     }
 
@@ -2815,13 +2989,8 @@
       openRouletteForAll();
     }
 
-    function getRoulettePool() {
-      const playerNames = state.players.map(p => p.name);
-      return [...BASE_CHANCE_CATEGORIES, ...playerNames];
-    }
 
     function openRouletteForAll() {
-      const pool = getRoulettePool();
       const amIDealer = isMyTurnDealer();
       const canPressStop = (state.menuMode === "solo") || amIDealer;
 
@@ -2831,12 +3000,14 @@
       openModal("roulette-modal");
 
       clearInterval(state.rouletteTimer);
-      let i = 0;
+      let prev = "";
       state.rouletteTimer = setInterval(() => {
-        const item = pool[i % pool.length];
+        // 毎回、辞書全体から完全ランダムに言葉を選ぶ（直前と同じ語は避ける）
+        let item = pickRandomChanceWord();
+        if (item === prev) item = pickRandomChanceWord();
+        prev = item;
         state.rouletteCurrent = item;
         document.getElementById("roulette-display").textContent = `✨ ${item}`;
-        i++;
       }, 75);
     }
 
@@ -2862,7 +3033,7 @@
       if (state.menuMode === "multi" && !state.rouletteOpen) return;
       state.rouletteOpen = false;
       clearInterval(state.rouletteTimer);
-      state.chanceCategory = chosen || getRoulettePool()[0];
+      state.chanceCategory = chosen || pickRandomChanceWord();
       document.getElementById("roulette-display").textContent = `✨ 決定：【${state.chanceCategory}】 ✨`;
       triggerRandomEffect();
 
@@ -3239,15 +3410,12 @@
       return rows.size === 2;
     }
 
+    // チャンスワード：あがり手の単語の中に、ルーレットで選ばれた言葉が含まれていれば該当
+    // （「りんご」が選ばれたとき、「りんご」「あおりんご」などでも2倍）
     function matchesChanceCategory(words, category) {
       if (!category) return false;
-      // カテゴリー（動物・虫・食べ物・色・自然・国）：その分類の単語と完全一致
-      if (DICT_BY_CATEGORY[category]) {
-        return words.some(w => DICT_BY_CATEGORY[category].has(normalizeWord(w)));
-      }
-      // 名前：単語の中にその名前が含まれていれば該当
-      const nm = normalizeWord(category);
-      return !!nm && words.some(w => normalizeWord(w).includes(nm));
+      const target = normalizeWord(category);
+      return !!target && words.some(w => normalizeWord(w).includes(target));
     }
 
     function evaluateWinningSlots(player, opts = {}) {
@@ -3916,8 +4084,7 @@
     // CPUは辞書の単語だけで10文字を組んであがる（必ず有効な単語になる）
     function arrangeCPUHandForWin(cpu, filledIndices, cfg) {
       const all = [...DICT_SET].filter(w => !w.includes("ー") || w[0] !== "ー");
-      const chanceSet = DICT_BY_CATEGORY[state.chanceCategory];
-      const chancePool = chanceSet ? [...chanceSet] : [];
+      const chancePool = state.chanceCategory ? [normalizeWord(state.chanceCategory)] : [];
       for (let attempt = 0; attempt < 300; attempt++) {
         const useChance = chancePool.length > 0 && cfg.lv >= 4 && Math.random() < cfg.smartWordProb;
         const picked = [];
@@ -3953,7 +4120,7 @@
       }
 
       // 高レベル時はチャンス語やよく使う文字（あ・い・う・ん・ーなど）をなるべく残す
-      const chanceChars = new Set((CHANCE_EXAMPLES[state.chanceCategory] || []).join(""));
+      const chanceChars = new Set([...(state.chanceCategory || "")]);
       const commonChars = new Set(["あ","い","う","え","お","ん","ー","か","き","く","た","て","と","な","に","の"]);
 
       let worstIdx = filledIndices[0];
@@ -4125,7 +4292,7 @@
       }
       document.getElementById("compass-wall").textContent = `山牌 × ${state.wall.length}`;
       document.getElementById("compass-chance").textContent =
-        state.chanceCategory ? `チャンス:${state.chanceCategory}(2倍)` : "チャンス:未抽選";
+        state.chanceCategory ? `チャンス:【${state.chanceCategory}】(2倍)` : "チャンス:未抽選";
       document.getElementById("compass-turn").textContent =
         `番：${cur ? cur.name : "-"}`;
 
