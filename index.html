@@ -824,6 +824,7 @@
     }
 
     .hand-slot {
+      touch-action: none;
       height: 44px;
       border: 1.5px dashed rgba(255, 255, 255, 0.35);
       border-radius: 6px;
@@ -1403,7 +1404,7 @@
         </div>
         <span id="left-align-warning" class="left-align-warning">⚠ 一番左（1マス目）が空白です！左詰めで配置してください</span>
         <span id="word-eval-preview" style="color:#a7f3d0; font-weight:800;">
-          タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り
+          タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り／空白を選んで上スワイプ(ダブルクリック)で削除して詰める
         </span>
       </div>
 
@@ -2006,7 +2007,7 @@
       evalEl.style.color = "";
       evalEl.textContent = "";
       if (!ev.words.length) {
-        evalEl.textContent = "タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り";
+        evalEl.textContent = "タップ→別マスで入替／ダブルタップで1マス右へズレる／空白で区切り／空白を選んで上スワイプ(ダブルクリック)で削除して詰める";
         return;
       }
       const label = document.createElement("span");
@@ -2925,10 +2926,34 @@
       }
     }
 
+    // 選択中の空白マスを削除して、右側の牌を1マス左へ詰める
+    function removeBlankSlotAndCompact(idx) {
+      const me = getMyPlayer();
+      if (!me || me.slots[idx] !== null) return false;
+      if (state.menuMode === "solo" && me.riichi) { showToast("リーチ中は牌を動かせません（待ち牌を待ちます）"); return false; }
+      state.blinkUntil = 0; state.badSlots = [];
+      me.slots.splice(idx, 1);
+      me.slots.push(null);
+      state.selectedSlotIdx = null;
+      if (me.slots[0] === null && countTilesInSlots(me.slots) > 0) {
+        showToast("注意：一番左（1マス目）が空白です！左詰めで配置してください。");
+      } else {
+        showToast(`${idx + 1}マス目の空白を削除して詰めました`);
+      }
+      renderGameBoard();
+      syncMySlotsToHostIfGuest();
+      return true;
+    }
+
     function onDoubleTapTwentySlot(idx) {
       const me = getMyPlayer();
       if (!me) return;
       if (state.menuMode === "solo" && me.riichi) { showToast("リーチ中は牌を動かせません（待ち牌を待ちます）"); return; }
+      // 空白マスを選択した状態でのダブルクリック／ダブルタップ → 空白を削除して詰める
+      if (me.slots[idx] === null && state.selectedSlotIdx === idx) {
+        removeBlankSlotAndCompact(idx);
+        return;
+      }
       state.blinkUntil = 0; state.badSlots = [];
 
       me.slots.splice(idx, 0, null);
@@ -2952,10 +2977,9 @@
       state.blinkUntil = 0; state.badSlots = [];
 
       if (state.selectedSlotIdx === null) {
-        if (me.slots[idx] !== null) {
-          state.selectedSlotIdx = idx;
-          renderGameBoard();
-        }
+        // 牌マスだけでなく空白マスも選択できる（選択後に「上スワイプ／ダブルクリック」で削除して詰める）
+        state.selectedSlotIdx = idx;
+        renderGameBoard();
         return;
       }
 
@@ -4233,8 +4257,33 @@
           slotEl.appendChild(numHint);
 
           let tapTimer = null;
+
+          // 選択中の空白マスを上へスワイプ → 削除して詰める
+          let swipeStart = null;
+          slotEl.addEventListener("pointerdown", (e) => {
+            swipeStart = { x: e.clientX, y: e.clientY };
+          });
+          slotEl.addEventListener("pointerup", (e) => {
+            if (!swipeStart) return;
+            const dx = e.clientX - swipeStart.x;
+            const dy = e.clientY - swipeStart.y;
+            swipeStart = null;
+            if (dy < -28 && Math.abs(dx) < Math.abs(dy) * 0.8) {
+              state.swipeSuppressUntil = Date.now() + 450;   // この操作に続くクリックを無視
+              if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+              const meNow = getMyPlayer();
+              if (meNow && meNow.slots[idx] === null && state.selectedSlotIdx === idx) {
+                removeBlankSlotAndCompact(idx);
+              } else if (meNow && meNow.slots[idx] === null) {
+                showToast("先に空白マスをタップして選択してから、上へスワイプしてください");
+              }
+            }
+          });
+          slotEl.addEventListener("pointercancel", () => { swipeStart = null; });
+
           slotEl.addEventListener("click", (e) => {
             e.stopPropagation();
+            if (Date.now() < (state.swipeSuppressUntil || 0)) return;
             if (tapTimer) {
               clearTimeout(tapTimer);
               tapTimer = null;
