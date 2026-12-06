@@ -1423,7 +1423,7 @@
      * 音：BGM（5曲ランダム）＋効果音。ファイルが無い効果音は内蔵の簡易音で代用
      * 音声ファイルは index.html と同じ場所の audio フォルダに置く
      * ========================================================= */
-    const AUDIO_BASE = "audio/";
+    const AUDIO_BASE = "BGM_FILE/";
     const BGM_FILES = ["bgm1.mp3", "bgm2.mp3", "bgm3.mp3", "bgm4.mp3", "bgm5.mp3"];
     const SE_FILES = {
       draw: "se_draw.mp3",         // ① 牌をとった時
@@ -1478,7 +1478,7 @@
         if (usable.length === 0) {
           if (!this._warned) {
             this._warned = true;
-            showToast("BGMファイルが見つかりません（audio/bgm1.mp3 などを置いてください）", 5000);
+            showToast("BGMファイルが見つかりません（BGM_FILE/bgm1.mp3 などを置いてください）", 5000);
           }
           return;
         }
