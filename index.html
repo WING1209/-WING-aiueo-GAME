@@ -626,14 +626,82 @@
       height: calc(var(--tw) * var(--f));
     }
     .river-block .tile.river.riichi-discard .river-char { transform: rotate(-90deg) !important; }
+    /* 左右の席の名前札：縦書きをやめて、横書き3段（名前／肩書き／点数）で読みやすく表示 */
     .seat-tag.side-tag {
-      writing-mode: vertical-rl;
-      padding: 6px 1px;
-      line-height: 1.15;
-      max-height: 170px;
+      writing-mode: horizontal-tb;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.3;
+      padding: 3px 7px;
+      border-radius: 12px;
+      min-width: 52px;
+      max-width: 84px;
+      overflow: hidden;
+    }
+    .seat-tag.side-tag .tag-name {
+      display: block;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .seat-tag.side-tag .tag-badge {
+      display: block;
+      font-size: 0.9em;
+      white-space: nowrap;
+      color: #fde68a;
+    }
+    .seat-tag.side-tag.active-turn .tag-badge { color: #7c2d12; }
+    .seat-tag.side-tag .tag-score {
+      display: block;
+      white-space: nowrap;
+      font-size: 0.95em;
+    }
+
+    /* 「ほしい」（ポン）確認モーダル */
+    .pon-big-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 132px;
+      height: 164px;
+      margin: 10px auto 6px;
+      font-size: 5.4rem;
+      font-weight: 900;
+      color: var(--ink);
+      background: linear-gradient(160deg, var(--tile-top) 0%, var(--tile-ivory) 55%, var(--tile-side) 100%);
+      border: 3px solid #2b2114;
+      border-bottom: 12px solid var(--tile-bottom);
+      border-right: 5px solid var(--tile-edge-dark);
+      border-radius: 14px;
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45), 0 0 26px rgba(255, 208, 0, 0.75);
+      animation: ponTilePop 0.45s ease-out, ponTileGlow 1.4s ease-in-out 0.45s infinite;
+    }
+    @keyframes ponTilePop { 0% { transform: scale(0.3) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+    @keyframes ponTileGlow { 0%, 100% { box-shadow: 0 10px 18px rgba(0,0,0,.45), 0 0 18px rgba(255,208,0,.6); } 50% { box-shadow: 0 10px 18px rgba(0,0,0,.45), 0 0 38px rgba(255,59,130,.85); } }
+    .wait-tiles { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 12px 0 8px; }
+    .wait-tile-wrap { text-align: center; }
+    .wait-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 78px;
+      height: 98px;
+      font-size: 3.1rem;
+      font-weight: 900;
+      color: var(--ink);
+      background: linear-gradient(160deg, var(--tile-top) 0%, var(--tile-ivory) 55%, var(--tile-side) 100%);
+      border: 2.5px solid #2b2114;
+      border-bottom: 9px solid var(--tile-bottom);
+      border-right: 4px solid var(--tile-edge-dark);
+      border-radius: 11px;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4), 0 0 18px rgba(255, 208, 0, 0.7);
+      animation: ponTilePop 0.45s ease-out;
+    }
+    .wait-tile-caption { font-size: 0.78rem; font-weight: 800; color: #1d4ed8; margin-top: 4px; }
+    .pon-word-eq { font-size: 1.15rem; font-weight: 900; margin: 6px 0; line-height: 1.8; }
+    .pon-word-eq .pon-part { background: #e2e8f0; border-radius: 8px; padding: 1px 10px; }
+    .pon-word-eq .pon-new { background: #fef3c7; color: #b45309; border: 2px solid #f59e0b; border-radius: 8px; padding: 1px 10px; }
+    .pon-word-eq .pon-result { background: #dbeafe; color: #1d4ed8; border: 2px solid #2563eb; border-radius: 8px; padding: 1px 10px; }
 
     /* 四角形卓の座席配置 */
     .pos-bottom { bottom: 3px; left: 50%; transform: translateX(-50%); }
@@ -1183,6 +1251,27 @@
         <option value="refill">盤面の牌がなくなったら自動補充でだれかが上がるまで繰り返し</option>
       </select>
 
+      <label style="font-weight:800; display:block; margin:14px 0 6px;">
+        対戦モード（麻雀と同じく、親が他のプレイヤーにあがられると親が交代します）
+      </label>
+      <select id="solo-match-mode" style="width:100%; max-width:440px;">
+        <option value="single">①一局戦（1バトルのみ）</option>
+        <option value="east">②東風戦（親が一巡するまで）</option>
+        <option value="half">③半荘戦（親が2巡するまで）</option>
+        <option value="full">④一荘戦（親が4巡するまで）</option>
+      </select>
+      <div style="font-size:0.78rem; color:#475569; margin-top:4px; max-width:440px;">
+        親があがる／流局のときは親は交代せず連荘。親以外があがると次の人が親になります。親が1周するごとに「親が一巡」と数えます。
+      </div>
+
+      <label style="font-weight:800; display:block; margin:14px 0 6px;">
+        「ほしい」（ポン）機能
+      </label>
+      <select id="solo-pon-enabled" style="width:100%; max-width:440px;">
+        <option value="on">あり（CPUが捨てた牌で自分の言葉が作れるとき確認が出ます）</option>
+        <option value="off">なし</option>
+      </select>
+
       <div style="margin-top:18px;">
         <button class="btn btn-pink" onclick="startSoloFlow()">この設定でスタート！</button>
       </div>
@@ -1344,7 +1433,8 @@
       <ul style="font-size:0.84rem; line-height:1.55; padding-left:18px;">
         <li><strong>特殊得点：</strong>すべて1文字(+10)／すべて2文字(+10)／左から順にしりとり(+30)／自分の名前入り(+20)／50音2行構成(+30)／親の配牌あがり(+50)／山切れ終了ルール最後の1個であがり(+30)</li>
         <li><strong>リーチ宣言：</strong>+10点（※リーチ宣言時に捨てた牌のみ横向きになります）</li>
-        <li><strong>あがり手段：</strong>通常あがり（全員から徴収）／もらってあがり（牌を捨てたプレイヤーのみから徴収）</li>
+        <li><strong>あがり手段：</strong>通常あがり（全員から徴収）／ほしいあがり（牌を捨てたプレイヤーのみから徴収）<br>
+          ※一人プレイでは、牌を引く・ほしい・ほしいあがり・リーチ後のあがりはすべて自動判定です。</li>
       </ul>
       <div id="pre-roulette-ok-area" style="display:none; margin-top:12px; text-align:center;">
         <div id="ready-count-text" style="font-weight:800; margin-bottom:8px;">全員の確認待ち</div>
@@ -1358,6 +1448,53 @@
   </div>
 
   <!-- 順番発表モーダル -->
+  <!-- リーチ確認モーダル（待ち牌を自動判定して表示） -->
+  <div id="riichi-modal" class="overlay" style="z-index:130;">
+    <div class="modal-box" style="text-align:center; max-width:520px;">
+      <div style="font-size:1.05rem; font-weight:900;">あなたの待っている文字は…</div>
+      <div id="riichi-wait-tiles" class="wait-tiles"></div>
+      <div style="font-size:1.05rem; font-weight:900; margin-bottom:6px;">ですか？</div>
+      <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
+        OKを押すと選んだ牌を捨ててリーチします。リーチ後は手牌を動かせません。<br>
+        待ち牌が自分に回ってきたら自動であがり、他の人が捨てたときは「ほしいあがり」を確認します。
+      </div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-pink" onclick="onRiichiConfirm(true)">OK！リーチをかける</button>
+        <button class="btn btn-gray" onclick="onRiichiConfirm(false)">やめる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 「ほしいあがり」（ロン）確認モーダル -->
+  <div id="ron-modal" class="overlay" style="z-index:135;">
+    <div class="modal-box" style="text-align:center; max-width:480px;">
+      <div style="font-size:1.05rem; font-weight:900;"><span id="ron-from-name">CPU</span> が捨てた牌であがれます！</div>
+      <div id="ron-big-tile" class="pon-big-tile">あ</div>
+      <div id="ron-words" class="pon-word-eq"></div>
+      <div style="font-size:1rem; font-weight:900; margin-bottom:10px;">ほしいあがりしますか？</div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-pink" onclick="onRonChoice(true)">ほしいあがり！（する）</button>
+        <button class="btn btn-blue" onclick="onRonChoice(false)">見送る（しない）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 「ほしい」（ポン）確認モーダル -->
+  <div id="pon-modal" class="overlay" style="z-index:130;">
+    <div class="modal-box" style="text-align:center; max-width:460px;">
+      <div style="font-size:1.02rem; font-weight:900;"><span id="pon-from-name">CPU</span> が捨てた牌、ほしい？</div>
+      <div id="pon-big-tile" class="pon-big-tile">あ</div>
+      <div id="pon-word-eq" class="pon-word-eq"></div>
+      <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
+        「ほしい」を選ぶと、この牌をもらって手番がまわってきます。<br>もらったあと、不要な牌を1つ選んで「捨てる」を押してください。
+      </div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-pink" onclick="onPonChoice(true)">ほしい！（する）</button>
+        <button class="btn btn-blue" onclick="onPonChoice(false)">いらない（しない）</button>
+      </div>
+    </div>
+  </div>
+
   <div id="order-modal" class="overlay">
     <div class="modal-box" style="text-align:center;">
       <div style="font-size:1rem; font-weight:800; margin-bottom:8px;">順番が決定しました！1番目は「親」です</div>
@@ -2156,7 +2293,17 @@
       state.myName = rawName || "ういんぐ";
       state.cpuLevel = parseInt(document.getElementById("solo-cpu-level").value, 10) || 2;
       state.deckRule = document.getElementById("solo-deck-rule").value;
-      state.totalRounds = 1;
+      // 対戦モード：親が何巡するまで続けるか（親が交代した回数で数える）
+      state.matchMode = document.getElementById("solo-match-mode").value;
+      const DEALER_LIMITS = { single: 0, east: 4, half: 8, full: 16 };
+      state.dealerLimit = DEALER_LIMITS[state.matchMode] || 0;
+      state.dealerChanges = 0;
+      state.nextDealerId = null;
+      state.ponEnabled = document.getElementById("solo-pon-enabled").value === "on";
+      state.ponPending = null;
+      state.ronPending = null;
+      state.riichiPending = null;
+      state.totalRounds = state.matchMode === "single" ? 1 : state.dealerLimit;
       state.currentRound = 1;
 
       const cpuNames = ["さくら", "そら", "もち"];
@@ -2484,6 +2631,8 @@
       state.players.forEach(p => {
         p.slots = Array(20).fill(null);
         p.riichi = false;
+        p.riichiWaits = null;
+        p.riichiSlots = null;
         p.isDealer = false;
         p.drawSeq = 0;
         p.lastDrawnIdx = null;
@@ -2496,6 +2645,9 @@
       state.hasDrawnThisTurn = false;
       state.selectedSlotIdx = null;
       state.chanceCategory = "";
+      state.ponPending = null;
+      state.ronPending = null;
+      state.riichiPending = null;
 
       if (state.menuMode === "multi" && state.isHost) {
         state.connections.forEach(c => {
@@ -2568,7 +2720,18 @@
       closeModal("score-table-modal");
       state.players = state.players.filter(p => p.connected !== false);
 
-      const shuffledOrder = shuffleArray(state.players.map(p => p.id));
+      let shuffledOrder;
+      if (state.menuMode === "solo") {
+        // 一人プレイ：初回の親はランダム、以降は「親があがられたら次の席の人」へ交代
+        let dealerId = state.nextDealerId;
+        if (!dealerId || !state.players.some(p => p.id === dealerId)) {
+          dealerId = state.players[Math.floor(Math.random() * state.players.length)].id;
+        }
+        const di = state.players.findIndex(p => p.id === dealerId);
+        shuffledOrder = state.players.map((_, i) => state.players[(di + i) % state.players.length].id);
+      } else {
+        shuffledOrder = shuffleArray(state.players.map(p => p.id));
+      }
       state.turnOrder = shuffledOrder;
       state.currentTurnIdx = 0;
       state.players.forEach(p => {
@@ -2753,12 +2916,19 @@
 
       if (state.menuMode === "solo" && cur.isCPU) {
         setTimeout(() => executeCPUTurn(cur), 700);
+      } else if (state.menuMode === "solo" && !cur.isCPU && !state.hasDrawnThisTurn) {
+        // 一人プレイ：自分の番になったら牌を自動で引く（「次へ(引く)」ボタンは不要）
+        setTimeout(() => {
+          const c2 = getCurrentTurnPlayer();
+          if (c2 && c2.id === cur.id && !state.hasDrawnThisTurn) drawTileFromWallForPlayer(c2);
+        }, 600);
       }
     }
 
     function onDoubleTapTwentySlot(idx) {
       const me = getMyPlayer();
       if (!me) return;
+      if (state.menuMode === "solo" && me.riichi) { showToast("リーチ中は牌を動かせません（待ち牌を待ちます）"); return; }
       state.blinkUntil = 0; state.badSlots = [];
 
       me.slots.splice(idx, 0, null);
@@ -2778,6 +2948,7 @@
     function onClickTwentySlot(idx) {
       const me = getMyPlayer();
       if (!me) return;
+      if (state.menuMode === "solo" && me.riichi) { showToast("リーチ中は牌を動かせません（待ち牌を待ちます）"); return; }
       state.blinkUntil = 0; state.badSlots = [];
 
       if (state.selectedSlotIdx === null) {
@@ -2859,6 +3030,10 @@
       state.hasDrawnThisTurn = true;
       renderGameBoard();
       syncStateToGuestsIfHost();
+      // リーチ中：引いた牌が待ち牌なら自動であがり、違えば自動で捨てる
+      if (state.menuMode === "solo" && !player.isCPU && player.riichi) {
+        setTimeout(riichiAutoResolve, 1000);
+      }
     }
 
     function onDiscardSelectedTile() {
@@ -2868,8 +3043,12 @@
         showToast("あなたの番ではありません");
         return;
       }
+      if (state.menuMode === "solo" && me.riichi) {
+        showToast("リーチ中は自動で進みます");
+        return;
+      }
       if (!state.hasDrawnThisTurn) {
-        showToast("先に「次へ(引く)」を押して牌を引いてください");
+        showToast(state.menuMode === "solo" ? "牌を引いています。少し待ってください" : "先に「次へ(引く)」を押して牌を引いてください");
         return;
       }
       if (state.selectedSlotIdx === null || me.slots[state.selectedSlotIdx] === null) {
@@ -2892,10 +3071,109 @@
 
     function discardTileAndAdvance(player, tile, isRiichiTile) {
       state.discards.push({ tile, fromId: player.id, riichi: !!isRiichiTile });
+
+      // 一人プレイ：CPUが捨てた牌で自分があがれるなら「ほしいあがり」を質問する（ロンの自動判別）
+      if (state.menuMode === "solo" && player.isCPU) {
+        const ron = findRonOffer(tile);
+        if (ron) {
+          state.ronPending = { tile, fromId: player.id, fromName: player.name, offer: ron };
+          renderGameBoard();
+          openRonModal(ron, player.name);
+          return;
+        }
+      }
+      // 一人プレイ：CPUが捨てた牌が自分の言葉に使えるなら「ほしい？」を質問する
+      if (state.menuMode === "solo" && state.ponEnabled && player.isCPU) {
+        const offer = findPonOffer(tile);
+        if (offer) {
+          state.ponPending = { tile, fromId: player.id, fromName: player.name };
+          renderGameBoard();
+          openPonModal(offer, player.name);
+          return;   // 返答があるまで手番を進めない
+        }
+      }
+      advanceAfterDiscard();
+    }
+
+    function advanceAfterDiscard() {
       state.currentTurnIdx = (state.currentTurnIdx + 1) % state.turnOrder.length;
       renderGameBoard();
       syncStateToGuestsIfHost();
       beginCurrentTurn();
+    }
+
+    /* ---------- 「ほしい」（ポン）：手牌の言葉（空白区切り）に捨て牌を足して、別の言葉になるか自動判定 ---------- */
+    function findPonOffer(tile) {
+      const me = getMyPlayer();
+      if (!me || me.riichi || !tile) return null;
+      if (countTilesInSlots(me.slots) > 9) return null;
+      const groups = extractWordGroups(me.slots);
+      for (const g of groups) {
+        if (g.word.length < 2) continue;                  // 2文字以上の「言葉」に区切っている部分だけ対象
+        for (let pos = 0; pos <= g.word.length; pos++) {
+          const cand = g.word.slice(0, pos) + tile + g.word.slice(pos);
+          const n = normalizeWord(cand);
+          if (!n || n[0] === "ー") continue;
+          if (DICT_SET.has(n) || onlineWordCache.get(n) === true || liveWordStatus.get(n) === true) {
+            return { word: g.word, pos, newWord: cand, insertIdx: g.idxs[0] + pos, tile };
+          }
+        }
+      }
+      return null;
+    }
+
+    function openPonModal(offer, fromName) {
+      document.getElementById("pon-from-name").textContent = fromName;
+      document.getElementById("pon-big-tile").textContent = offer.tile;
+      const eq = document.getElementById("pon-word-eq");
+      eq.innerHTML = "";
+      const mk = (cls, txt) => { const el = document.createElement("span"); el.className = cls; el.textContent = txt; return el; };
+      const plus = () => { const el = document.createElement("span"); el.textContent = " ＋ "; return el; };
+      eq.appendChild(mk("pon-part", offer.word));
+      eq.appendChild(plus());
+      eq.appendChild(mk("pon-new", offer.tile));
+      const eqSign = document.createElement("span"); eqSign.textContent = " ＝ ";
+      eq.appendChild(eqSign);
+      eq.appendChild(mk("pon-result", offer.newWord));
+      Sound.playSE("riichi");
+      openModal("pon-modal");
+    }
+
+    function onPonChoice(want) {
+      const pend = state.ponPending;
+      if (!pend) { closeModal("pon-modal"); return; }
+      state.ponPending = null;
+      closeModal("pon-modal");
+
+      const me = getMyPlayer();
+      const last = state.discards[state.discards.length - 1];
+      const offer = want ? findPonOffer(pend.tile) : null;
+      const stillThere = last && last.fromId === pend.fromId && last.tile === pend.tile;
+
+      if (!want || !offer || !stillThere || !me) {
+        // 「いらない」（またはもう使えない）：そのまま通常どおり次の番へ
+        if (want) showToast("その牌はもう使えなくなっていました");
+        advanceAfterDiscard();
+        return;
+      }
+
+      // 「ほしい」：捨て牌を河から取り、言葉の中へ差し込む（空白の区切りはそのまま保つ）
+      state.discards.pop();
+      me.slots.splice(offer.insertIdx, 0, pend.tile);
+      if (me.slots.length > 20) {
+        const li = me.slots.lastIndexOf(null);
+        if (li >= 0) me.slots.splice(li, 1); else me.slots.length = 20;
+      }
+      me.lastDrawnIdx = offer.insertIdx;
+      me.drawSeq = (me.drawSeq || 0) + 1;
+
+      // 手番を自分に移し、引かずに1枚捨てる状態にする
+      state.currentTurnIdx = Math.max(0, state.turnOrder.indexOf(me.id));
+      state.turnCountInRound++;
+      state.hasDrawnThisTurn = true;
+      state.selectedSlotIdx = null;
+      showToast(`「${pend.tile}」をもらって「${offer.newWord}」ができました！不要な牌を1つ選んで「捨てる」を押してください。`, 4800);
+      renderGameBoard();
     }
 
     /* =========================================================
@@ -3026,10 +3304,19 @@
           ? (canClaim ? `直前の捨て牌「${lastDiscard.tile}」が獲得可能です。` : "自分の番のアクションを選択してください。")
           : "※自分の番になると選択できる操作が増えます。";
 
+      const soloAuto = state.menuMode === "solo";
+      // 一人プレイでは「もらう」「もらってあがり」は自動判別になるためボタンを非表示
+      document.getElementById("menu-btn-claim").style.display = soloAuto ? "none" : "";
+      document.getElementById("menu-btn-claim-win").style.display = soloAuto ? "none" : "";
       document.getElementById("menu-btn-claim").disabled = !canClaim;
       document.getElementById("menu-btn-claim-win").disabled = !canClaim;
-      document.getElementById("menu-btn-riichi").disabled = !isMyTurn || me.riichi;
-      document.getElementById("menu-btn-win").disabled = !isMyTurn;
+      document.getElementById("menu-btn-riichi").disabled = !isMyTurn || me.riichi || (soloAuto && !state.hasDrawnThisTurn);
+      document.getElementById("menu-btn-win").disabled = !isMyTurn || (soloAuto && me.riichi);
+      if (soloAuto) {
+        document.getElementById("action-menu-desc").textContent = me.riichi
+          ? "リーチ中です。待ち牌が来たら自動であがります。"
+          : "「ほしい」「ほしいあがり」は自動で判定され、確認が表示されます。リーチは捨てる牌を選んでから押してください。";
+      }
 
       openModal("action-menu-modal");
     }
@@ -3092,7 +3379,208 @@
       finalizeWin(me, "claim", lastDiscard.fromId);
     }
 
+    /* =========================================================
+     * 待ち牌の自動判定（リーチ／ほしいあがり）
+     *  手牌9枚に1枚足して、全部の区切りが言葉になる牌を探す
+     *   A) 既存の言葉の前・中・後ろに差し込む
+     *   B) 1文字の言葉として別に置く
+     *   C) 1マス空きの2つの言葉の間に置いて、1つの言葉につなげる
+     * ========================================================= */
+    const ALL_TILE_KINDS = [...new Set([...HIRAGANA_48, ...AGYO_EXTRA, ...DAKUTEN_25, ...NOBASHI_6])];
+
+    function isWordSync(w) {
+      const n = normalizeWord(w);
+      if (!n || n[0] === "ー") return false;
+      return DICT_SET.has(n) || onlineWordCache.get(n) === true || liveWordStatus.get(n) === true;
+    }
+
+    function insertTileKeepingSpacing(slots, idx, tile) {
+      const a = [...slots];
+      a.splice(idx, 0, tile);
+      if (a.length > 20) {
+        const li = a.lastIndexOf(null);
+        if (li >= 0) a.splice(li, 1); else a.length = 20;
+      }
+      return a;
+    }
+
+    function compactLeft(slots) {
+      const a = [...slots];
+      let guard = 0;
+      while (a[0] === null && a.some(Boolean) && guard++ < 25) { a.shift(); a.push(null); }
+      return a;
+    }
+
+    function computeWaits(slots) {
+      const waits = {};
+      if (!slots || slots[0] === null || countTilesInSlots(slots) !== 9) return waits;
+      const groups = extractWordGroups(slots);
+      const valid = groups.map(g => isWordSync(g.word));
+      const invalidCount = valid.filter(v => !v).length;
+      let lastIdx = -1;
+      slots.forEach((v, i) => { if (v !== null) lastIdx = i; });
+
+      ALL_TILE_KINDS.forEach(tile => {
+        // A) 既存の言葉に差し込む
+        for (let gi = 0; gi < groups.length && !waits[tile]; gi++) {
+          const g = groups[gi];
+          const othersInvalid = invalidCount - (valid[gi] ? 0 : 1);
+          if (othersInvalid > 0) continue;
+          for (let pos = 0; pos <= g.word.length; pos++) {
+            const cand = g.word.slice(0, pos) + tile + g.word.slice(pos);
+            if (isWordSync(cand)) {
+              waits[tile] = { slots: insertTileKeepingSpacing(slots, g.idxs[0] + pos, tile), newWord: cand };
+              break;
+            }
+          }
+        }
+        // B) 1文字の言葉として置く
+        if (!waits[tile] && invalidCount === 0 && lastIdx + 2 <= 19 && isWordSync(tile)) {
+          const a = [...slots];
+          a[lastIdx + 2] = tile;
+          waits[tile] = { slots: a, newWord: tile };
+        }
+        // C) 1マス空きの2つの言葉をつなぐ
+        for (let gi = 0; gi < groups.length - 1 && !waits[tile]; gi++) {
+          const g1 = groups[gi], g2 = groups[gi + 1];
+          const blankIdx = g1.idxs[g1.idxs.length - 1] + 1;
+          if (g2.idxs[0] !== blankIdx + 1) continue;
+          const othersInvalid = invalidCount - (valid[gi] ? 0 : 1) - (valid[gi + 1] ? 0 : 1);
+          if (othersInvalid > 0) continue;
+          const cand = g1.word + tile + g2.word;
+          if (isWordSync(cand)) {
+            const a = [...slots];
+            a[blankIdx] = tile;
+            waits[tile] = { slots: a, newWord: cand };
+          }
+        }
+      });
+      return waits;
+    }
+
+    /* ---------- リーチ宣言（待ち牌を自動判定して確認） ---------- */
     async function actionDeclareRiichi() {
+      if (state.menuMode !== "solo") return actionDeclareRiichiLegacy();
+      const me = getMyPlayer();
+      if (!me) return;
+      if (state.selectedSlotIdx === null || me.slots[state.selectedSlotIdx] === null) {
+        showToast("リーチ宣言で捨てる牌を先に20マスから選択してください");
+        return;
+      }
+      if (!state.hasDrawnThisTurn) {
+        showToast("牌を引いています。少し待ってください");
+        return;
+      }
+      closeModal("action-menu-modal");
+      const discardIdx = state.selectedSlotIdx;
+      const tile = me.slots[discardIdx];
+      let after = [...me.slots];
+      after[discardIdx] = null;
+      after = compactLeft(after);
+      const waits = computeWaits(after);
+      const keys = Object.keys(waits);
+      if (keys.length === 0) {
+        showToast("その牌を捨てても待ち牌がありません。言葉を整えて別の牌でお試しください", 4200);
+        return;
+      }
+      state.riichiPending = { tile, after, waits };
+      const box = document.getElementById("riichi-wait-tiles");
+      box.innerHTML = "";
+      keys.forEach(k => {
+        const wrap = document.createElement("div");
+        wrap.className = "wait-tile-wrap";
+        const t = document.createElement("div");
+        t.className = "wait-tile";
+        t.textContent = k;
+        const cap = document.createElement("div");
+        cap.className = "wait-tile-caption";
+        cap.textContent = `→ ${waits[k].newWord}`;
+        wrap.appendChild(t);
+        wrap.appendChild(cap);
+        box.appendChild(wrap);
+      });
+      openModal("riichi-modal");
+    }
+
+    function onRiichiConfirm(ok) {
+      closeModal("riichi-modal");
+      const pend = state.riichiPending;
+      state.riichiPending = null;
+      if (!ok || !pend) return;
+      const me = getMyPlayer();
+      if (!me) return;
+      me.riichi = true;
+      me.riichiWaits = pend.waits;
+      me.riichiSlots = [...pend.after];
+      me.slots = [...pend.after];
+      state.selectedSlotIdx = null;
+      triggerRandomEffect(null, true);
+      showToast(`✨ ${me.name} がリーチ宣言！待ち：${Object.keys(pend.waits).map(k => "「" + k + "」").join("")}`, 4200);
+      discardTileAndAdvance(me, pend.tile, true);
+    }
+
+    // リーチ中に牌を引いたときの自動処理（待ち牌ならツモあがり／違えばそのまま捨てる）
+    function riichiAutoResolve() {
+      const me = getMyPlayer();
+      const cur = getCurrentTurnPlayer();
+      if (!me || !me.riichi || !cur || cur.id !== me.id || !state.hasDrawnThisTurn) return;
+      const tile = me.slots[me.lastDrawnIdx];
+      if (!tile) return;
+      const w = me.riichiWaits && me.riichiWaits[tile];
+      if (w) {
+        me.slots = [...w.slots];
+        showToast(`🎉 待ち牌「${tile}」を引きました！ツモあがり！`, 3000);
+        finalizeWin(me, "tsumo", null);
+        return;
+      }
+      me.slots = [...(me.riichiSlots || me.slots)];
+      discardTileAndAdvance(me, tile, false);
+    }
+
+    /* ---------- ほしいあがり（ロン）の自動判別 ---------- */
+    function findRonOffer(tile) {
+      const me = getMyPlayer();
+      if (!me || !tile) return null;
+      const waits = me.riichi ? (me.riichiWaits || {}) : computeWaits(me.slots);
+      const w = waits[tile];
+      if (!w) return null;
+      return { tile, slots: w.slots, newWord: w.newWord, words: extractWordsFromSlots(w.slots) };
+    }
+
+    function openRonModal(offer, fromName) {
+      document.getElementById("ron-from-name").textContent = fromName;
+      document.getElementById("ron-big-tile").textContent = offer.tile;
+      const box = document.getElementById("ron-words");
+      box.innerHTML = "";
+      offer.words.forEach(w => {
+        const chip = document.createElement("span");
+        chip.className = "word-chip ok";
+        chip.textContent = w;
+        box.appendChild(chip);
+      });
+      Sound.playSE("riichi");
+      openModal("ron-modal");
+    }
+
+    function onRonChoice(want) {
+      const pend = state.ronPending;
+      closeModal("ron-modal");
+      state.ronPending = null;
+      if (!pend) return;
+      const me = getMyPlayer();
+      const last = state.discards[state.discards.length - 1];
+      const stillThere = last && last.fromId === pend.fromId && last.tile === pend.tile;
+      if (!want || !me || !stillThere) {
+        advanceAfterDiscard();      // 見送り：通常どおり次の番へ
+        return;
+      }
+      state.discards.pop();
+      me.slots = [...pend.offer.slots];
+      showToast(`「${pend.tile}」でほしいあがり！`, 2600);
+      finalizeWin(me, "claim", pend.fromId);
+    }
+
+    async function actionDeclareRiichiLegacy() {
       const me = getMyPlayer();
       if (!me) return;
       if (state.selectedSlotIdx === null || me.slots[state.selectedSlotIdx] === null) {
@@ -3190,7 +3678,8 @@
         deltas,
         players: state.players,
         currentRound: state.currentRound,
-        totalRounds: state.totalRounds
+        totalRounds: state.totalRounds,
+        ...registerSoloRoundOutcome(winner.id)
       };
 
       if (state.menuMode === "multi" && state.isHost) {
@@ -3200,6 +3689,33 @@
       }
 
       displayResultModal(payload);
+    }
+
+    // 一人プレイ：局の結果から「親交代・連荘・対戦終了」を判定する
+    function registerSoloRoundOutcome(winnerId) {
+      if (state.menuMode !== "solo") return {};
+      const dealer = state.players.find(p => p.isDealer) || state.players.find(p => p.id === state.turnOrder[0]);
+      let note = "";
+      let nextDealerId = dealer ? dealer.id : null;
+      if (dealer && winnerId && winnerId !== dealer.id) {
+        state.dealerChanges++;
+        const di = state.players.findIndex(p => p.id === dealer.id);
+        const nextDealer = state.players[(di + 1) % state.players.length];
+        nextDealerId = nextDealer.id;
+        note = `親（${dealer.name}）があがられたので親が交代！次の親：${nextDealer.name}`;
+      } else if (dealer && winnerId === dealer.id) {
+        note = `親（${dealer.name}）があがったので連荘！親は交代しません`;
+      } else {
+        note = "流局のため親は交代しません（連荘）";
+      }
+      state.nextDealerId = nextDealerId;
+      const isFinal = state.matchMode === "single" || (state.dealerLimit > 0 && state.dealerChanges >= state.dealerLimit);
+      if (isFinal && state.matchMode !== "single") {
+        note += `　／　親が${state.dealerLimit / 4}巡したので対戦終了です！`;
+      } else if (!isFinal) {
+        note += `（親交代 ${state.dealerChanges}/${state.dealerLimit}）`;
+      }
+      return { isFinal, dealerNote: note };
     }
 
     function handleWallExhaustedEnd() {
@@ -3210,7 +3726,8 @@
         deltas: Object.fromEntries(state.players.map(p => [p.id, 0])),
         players: state.players,
         currentRound: state.currentRound,
-        totalRounds: state.totalRounds
+        totalRounds: state.totalRounds,
+        ...registerSoloRoundOutcome(null)
       };
       if (state.menuMode === "multi" && state.isHost) {
         state.connections.forEach(c => {
@@ -3221,9 +3738,13 @@
     }
 
     function displayResultModal(payload) {
-      document.getElementById("result-title").textContent = `第${payload.currentRound}戦 得点集計結果`;
+      document.getElementById("result-title").textContent =
+        state.menuMode === "solo" ? `第${payload.currentRound}局 得点集計結果` : `第${payload.currentRound}戦 得点集計結果`;
 
       let breakdownHtml = `<div style="font-weight:900; margin-bottom:6px;">${payload.reasonText}</div>`;
+      if (payload.dealerNote) {
+        breakdownHtml += `<div style="font-weight:800; color:#b45309; background:#fef3c7; border-radius:8px; padding:4px 8px; margin-bottom:6px;">${payload.dealerNote}</div>`;
+      }
       if (payload.evalData) {
         const d = payload.evalData;
         breakdownHtml += `
@@ -3253,7 +3774,7 @@
       standHtml += `</tbody></table>`;
       document.getElementById("result-standings").innerHTML = standHtml;
 
-      const isFinalGame = (payload.currentRound >= payload.totalRounds);
+      const isFinalGame = (payload.isFinal !== undefined) ? payload.isFinal : (payload.currentRound >= payload.totalRounds);
       Sound.onResult(!!payload.evalData, isFinalGame && sorted.length > 0);
       const winBanner = document.getElementById("final-win-banner");
       if (isFinalGame && sorted.length > 0) {
@@ -3557,6 +4078,9 @@
       const me = getMyPlayer();
       const cur = getCurrentTurnPlayer();
 
+      const drawBtnEl = document.getElementById("btn-draw-next");
+      if (drawBtnEl) drawBtnEl.style.display = state.menuMode === "solo" ? "none" : "";
+
       // 効果音：捨て牌が増えた／誰かがリーチした
       const dl = state.discards.length;
       if (dl > (state.lastDiscardCount || 0)) Sound.playSE("discard");
@@ -3567,7 +4091,14 @@
         if (!p.riichi) state.riichiSeen[p.id] = false;
       });
 
-      document.getElementById("compass-round").textContent = `第${state.currentRound}/${state.totalRounds}戦`;
+      if (state.menuMode === "solo" && state.matchMode) {
+        const modeLabel = { single: "一局戦", east: "東風戦", half: "半荘戦", full: "一荘戦" }[state.matchMode] || "";
+        document.getElementById("compass-round").textContent = state.matchMode === "single"
+          ? modeLabel
+          : `${modeLabel} 第${state.currentRound}局 親交代${state.dealerChanges}/${state.dealerLimit}`;
+      } else {
+        document.getElementById("compass-round").textContent = `第${state.currentRound}/${state.totalRounds}戦`;
+      }
       document.getElementById("compass-wall").textContent = `山牌 × ${state.wall.length}`;
       document.getElementById("compass-chance").textContent =
         state.chanceCategory ? `チャンス:${state.chanceCategory}(2倍)` : "チャンス:未抽選";
@@ -3619,7 +4150,26 @@
           const centerRiver = ["pos-bottom", "pos-top", "pos-left", "pos-right"].includes(posClass);
           tagDiv.className = "seat-tag" + (isTurn ? " active-turn" : "") + (isSidePos && centerRiver ? " side-tag" : "");
           const lvBadge = (state.menuMode === "solo" && p.isCPU) ? `[Lv.${state.cpuLevel}]` : "";
-          tagDiv.textContent = `${p.name}${lvBadge}${p.isDealer ? "[親]" : ""}${p.riichi ? "[ﾘｰﾁ]" : ""} ${p.score}点`;
+          if (isSidePos && centerRiver) {
+            // 左右の席：名前／肩書き／点数 を横書きで3段表示
+            const nameEl = document.createElement("span");
+            nameEl.className = "tag-name";
+            nameEl.textContent = p.name;
+            tagDiv.appendChild(nameEl);
+            const badgeText = `${lvBadge}${p.isDealer ? "[親]" : ""}${p.riichi ? "[ﾘｰﾁ]" : ""}`;
+            if (badgeText) {
+              const badgeEl = document.createElement("span");
+              badgeEl.className = "tag-badge";
+              badgeEl.textContent = badgeText;
+              tagDiv.appendChild(badgeEl);
+            }
+            const scoreEl = document.createElement("span");
+            scoreEl.className = "tag-score";
+            scoreEl.textContent = `${p.score}点`;
+            tagDiv.appendChild(scoreEl);
+          } else {
+            tagDiv.textContent = `${p.name}${lvBadge}${p.isDealer ? "[親]" : ""}${p.riichi ? "[ﾘｰﾁ]" : ""} ${p.score}点`;
+          }
           infoStack.appendChild(tagDiv);
 
           const riverDiv = document.createElement("div");
